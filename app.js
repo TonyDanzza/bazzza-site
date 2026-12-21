@@ -55,19 +55,18 @@
     modalNext: $('modal-next'),
     modalClose: $('modal-close'),
     modalImg: $('modal-img'),
-    modalWarn: $('modal-warn'),
     modalTitle: $('modal-title'),
     modalDomain: $('modal-domain'),
     modalSummary: $('modal-summary'),
     modalDemoUrl: $('modal-demo-url'),
     modalOpenUrl: $('modal-open-url'),
-    modalDemoNote: $('modal-demo-note'),
-    modalDemoQueue: $('modal-demo-queue'),
-    modalMetaList: $('modal-meta-list'),
+    modalOpenLabel: $('modal-open-label'),
     modalSwatches: $('modal-swatches'),
+    modalTags: $('modal-tags'),
+    modalDetails: $('modal-details'),
+    modalDetailsLabel: $('modal-details-label'),
     modalRoleTabs: $('modal-role-tabs'),
     modalBlocks: $('modal-blocks'),
-    blocksCount: $('blocks-count'),
     toast: $('toast'),
   };
 
@@ -110,16 +109,6 @@
   };
 
   const formatNum = (n) => Number(n || 0).toLocaleString('ru-RU');
-
-  const swatchTextColor = (hex) => {
-    const clean = String(hex || '').replace('#', '');
-    if (clean.length !== 6) return '#191a18';
-    const r = parseInt(clean.slice(0, 2), 16);
-    const g = parseInt(clean.slice(2, 4), 16);
-    const b = parseInt(clean.slice(4, 6), 16);
-    const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    return luma > 142 ? '#191a18' : '#fcfcfa';
-  };
 
   let toastTimer = null;
   const showToast = (msg) => {
@@ -359,36 +348,57 @@
     const blocksText = `${card.bc} ${plural(card.bc, 'блок', 'блока', 'блоков')}`;
     const demoUrl = safeRelUrl(card.dm);
     const awardBadge = card.aw && card.aw.length
-      ? `<div class="card-badges"><span class="badge-float ${demoUrl ? 'badge-float-dark' : 'badge-float-lime'}">${esc(card.aw[0])}</span></div>`
+      ? `<div class="card-badges"><span class="badge-float badge-float-dark">${esc(card.aw[0])}</span></div>`
       : '';
     const demoBadge = demoUrl
       ? '<div class="card-badges-left"><span class="badge-float badge-float-demo"><span class="badge-demo-dot" aria-hidden="true"></span>Живое демо</span></div>'
       : '';
-    const demoCta = demoUrl
-      ? `<a class="card-demo-cta" href="${esc(demoUrl)}" aria-label="Открыть живое демо ${esc(card.t)}">Открыть демо <span class="cta-arrow" aria-hidden="true">→</span></a>`
-      : '';
+
+    const mediaAndHead = `
+      <div class="card-media">
+        <img src="${esc(card.im)}" width="${Number(card.w) || 800}" height="${Number(card.h) || 500}" alt="${esc(card.t)}" loading="lazy" decoding="async">
+        ${demoBadge}
+        ${awardBadge}
+      </div>
+      <div class="card-head">
+        <span class="card-title">${esc(card.t)}</span>
+        <span class="code-pill">${esc(card.id)}</span>
+      </div>
+    `;
+
+    const metaInner = `
+      <span class="card-sub">${esc(sub)}</span>
+      <span class="card-right">
+        <span class="dots" aria-hidden="true">${dots}</span>
+        <span class="card-blocks">${esc(blocksText)}</span>
+      </span>
+    `;
+
+    if (demoUrl) {
+      const infoIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>';
+      return `
+        <article class="card card-live">
+          <a class="card-trigger" href="${esc(demoUrl)}" aria-label="Открыть живое демо ${esc(card.t)} (${esc(card.id)})">
+            ${mediaAndHead}
+          </a>
+          <div class="card-meta">
+            <a class="card-meta-link" href="${esc(demoUrl)}" tabindex="-1" aria-hidden="true">
+              ${metaInner}
+            </a>
+            <button type="button" class="card-info-btn" data-card-id="${esc(card.id)}" aria-label="О сайте ${esc(card.t)} (${esc(card.id)})" title="О сайте">
+              ${infoIcon}
+            </button>
+          </div>
+        </article>
+      `;
+    }
 
     return `
-      <article class="card${demoUrl ? ' card-live' : ''}">
+      <article class="card">
         <button type="button" class="card-trigger" data-card-id="${esc(card.id)}" aria-label="${esc(card.t)} (${esc(card.id)})">
-          <div class="card-media">
-            <img src="${esc(card.im)}" width="${Number(card.w) || 800}" height="${Number(card.h) || 500}" alt="${esc(card.t)}" loading="lazy" decoding="async">
-            ${demoBadge}
-            ${awardBadge}
-          </div>
-          <div class="card-head">
-            <span class="card-title">${esc(card.t)}</span>
-            <span class="code-pill">${esc(card.id)}</span>
-          </div>
-          <div class="card-meta">
-            <span class="card-sub">${esc(sub)}</span>
-            <span class="card-right">
-              <span class="dots" aria-hidden="true">${dots}</span>
-              <span class="card-blocks">${esc(blocksText)}</span>
-            </span>
-          </div>
+          ${mediaAndHead}
+          <div class="card-meta">${metaInner}</div>
         </button>
-        ${demoCta}
       </article>
     `;
   };
@@ -468,9 +478,12 @@
 
   const renderModalBlocks = (card) => {
     if (!card) return;
+    const fallbackCount = Number(card.bc || 0);
     if (!state.components) {
+      el.modalDetailsLabel.textContent = fallbackCount > 0
+        ? `Подробный разбор и блоки (${fallbackCount})`
+        : 'Подробный разбор и блоки';
       if (state.componentsFailed) {
-        el.blocksCount.textContent = 'Ошибка загрузки';
         el.modalRoleTabs.innerHTML = '';
         el.modalBlocks.innerHTML = '<div class="blocks-empty">Не удалось загрузить описания блоков. <button type="button" class="chip" id="retry-blocks-btn">Повторить</button></div>';
         const retryBtn = document.getElementById('retry-blocks-btn');
@@ -483,13 +496,13 @@
         }
         return;
       }
-      el.blocksCount.textContent = 'Загрузка описаний…';
       el.modalRoleTabs.innerHTML = '';
       el.modalBlocks.innerHTML = '<div class="blocks-empty">Загружаем список блоков и приёмов…</div>';
       return;
     }
 
     const items = state.components[card.id] || [];
+    el.modalDetailsLabel.textContent = `Подробный разбор и блоки (${items.length})`;
     const roleCounts = new Map();
     const roleNames = new Map();
     for (const item of items) {
@@ -518,8 +531,6 @@
     const shown = state.activeModalRole
       ? items.filter((b) => (b.r || 'other') === state.activeModalRole)
       : items;
-
-    el.blocksCount.textContent = `${shown.length} ${plural(shown.length, 'блок', 'блока', 'блоков')}`;
 
     if (shown.length === 0) {
       el.modalBlocks.innerHTML = '<div class="blocks-empty">Подтверждённых блоков пока нет — откройте оригинал, чтобы посмотреть страницу.</div>';
@@ -561,18 +572,25 @@
     el.modalPrev.dataset.targetId = navIdx > 0 ? navList[navIdx - 1].id : '';
     el.modalNext.dataset.targetId = navIdx >= 0 && navIdx < navList.length - 1 ? navList[navIdx + 1].id : '';
 
-    const copyIconSvg = '<svg class="copy-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-    el.modalCodeBtn.innerHTML = `${esc(card.id)}${copyIconSvg}`;
+    el.modalCodeBtn.textContent = card.id;
     el.modalCodeBtn.dataset.copyValue = card.id;
-    el.modalHeadMeta.textContent = [card.g, card.ty].filter(Boolean).join(' · ');
+    const headParts = [capFirst(card.ind || card.g)];
+    if (card.aw && card.aw.length) {
+      headParts.push(card.aw[0]);
+    } else if (card.ty) {
+      headParts.push(capFirst(card.ty));
+    }
+    const cleanHeadParts = headParts.filter(Boolean);
+    el.modalHeadMeta.textContent = cleanHeadParts.length ? ` · ${cleanHeadParts.join(' · ')}` : '';
 
     el.modalImg.src = card.im;
     el.modalImg.alt = card.t;
-    el.modalWarn.hidden = !card.cw;
 
     el.modalTitle.textContent = card.t;
     el.modalDomain.textContent = card.d || '';
+    el.modalDomain.hidden = !card.d;
     el.modalSummary.textContent = card.sum || '';
+    el.modalSummary.hidden = !card.sum;
 
     const demoUrl = safeRelUrl(card.dm);
     const href = safeHref(card.u);
@@ -580,15 +598,13 @@
     if (demoUrl) {
       el.modalDemoUrl.href = demoUrl;
       el.modalDemoUrl.hidden = false;
-      el.modalDemoNote.hidden = false;
-      el.modalDemoQueue.hidden = true;
-      el.modalOpenUrl.className = 'btn btn-outline modal-secondary-link';
+      el.modalOpenUrl.className = 'pill-btn pill-btn-ghost';
+      el.modalOpenLabel.textContent = 'Оригинал';
     } else {
       el.modalDemoUrl.href = '#';
       el.modalDemoUrl.hidden = true;
-      el.modalDemoNote.hidden = true;
-      el.modalDemoQueue.hidden = false;
-      el.modalOpenUrl.className = 'btn btn-dark modal-primary-link';
+      el.modalOpenUrl.className = 'pill-btn pill-btn-dark';
+      el.modalOpenLabel.textContent = 'Открыть сайт';
     }
 
     if (href) {
@@ -599,31 +615,28 @@
       el.modalOpenUrl.hidden = true;
     }
 
-    const metaPairs = [];
-    if (card.ind) metaPairs.push(['Отрасль', card.ind]);
-    if (card.ty) metaPairs.push(['Тип', card.ty]);
-    if (card.gl) metaPairs.push(['Задача', card.gl]);
-    if (card.fn && card.fn.length) metaPairs.push(['Шрифты', card.fn.join(', ')]);
-    if (card.rt) metaPairs.push(['Оценка', card.rt]);
-    else if (card.sr && card.sr.length) metaPairs.push(['Источник', card.sr.join(', ')]);
-    if (card.aw && card.aw.length) metaPairs.push(['Награды', card.aw.join(', ')]);
-
-    el.modalMetaList.innerHTML = metaPairs
-      .map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`)
-      .join('');
-
-    const palette = card.p || [];
-    el.modalSwatches.innerHTML = palette.length
-      ? palette.map((hex) => `
+    const palette = (card.p || []).slice(0, 5);
+    el.modalSwatches.innerHTML = palette
+      .map((hex) => `
           <button type="button" class="swatch" data-copy-value="${esc(hex)}"
-                  style="background:${esc(hex)};color:${swatchTextColor(hex)}"
                   title="Скопировать ${esc(hex)}" aria-label="Скопировать цвет ${esc(hex)}">
+            <span class="swatch-dot" style="background:${esc(hex)}" aria-hidden="true"></span>
             <span class="swatch-hex">${esc(hex)}</span>
-            <span class="swatch-hint">Копировать</span>
           </button>
-        `).join('')
-      : '<p class="section-sub">Палитра не определена.</p>';
+        `).join('');
 
+    const tags = [];
+    if (card.rt) {
+      tags.push(card.rt);
+    } else if (card.sr && card.sr.length) {
+      tags.push(card.sr[0]);
+    }
+    const cleanFonts = (card.fn || []).filter((f) => String(f || '').trim().length >= 3).slice(0, 2);
+    tags.push(...cleanFonts);
+    el.modalTags.innerHTML = tags.map((t) => `<span class="meta-tag">${esc(t)}</span>`).join('');
+    el.modalTags.hidden = tags.length === 0;
+
+    el.modalDetails.open = false;
     ensureComponentsLoaded();
     renderModalBlocks(card);
 
