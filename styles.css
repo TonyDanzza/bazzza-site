@@ -392,6 +392,7 @@ button, select {
 }
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   text-align: left;
@@ -451,6 +452,23 @@ button, select {
   pointer-events: none;
 }
 
+.card-badge-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  aspect-ratio: 16 / 10;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.card-badge-layer .badge-float-demo {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  pointer-events: auto;
+}
+
 .badge-float {
   display: inline-flex;
   align-items: center;
@@ -471,6 +489,22 @@ button, select {
   gap: 6px;
 }
 
+a.badge-float-demo {
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+a.badge-float-demo:hover {
+  background: rgba(14, 15, 14, 0.94);
+  box-shadow: 0 4px 14px rgba(15, 16, 14, 0.28);
+  transform: translateY(-1px);
+}
+
+a.badge-float-demo:active {
+  transform: translateY(0);
+}
+
 .badge-demo-dot {
   width: 6px;
   height: 6px;
@@ -486,12 +520,6 @@ button, select {
   gap: 6px;
   margin-top: 10px;
   min-width: 0;
-}
-
-.card-title-link {
-  flex: 1;
-  min-width: 0;
-  display: block;
 }
 
 .card-title {
@@ -545,32 +573,6 @@ button, select {
 .card-code {
   margin-right: 6px;
   font-variant-numeric: tabular-nums;
-}
-
-.card-info-btn {
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  border-radius: 50%;
-  border: 0;
-  background: transparent;
-  color: #141513;
-  opacity: 0.45;
-  padding: 0;
-  transition: opacity 0.14s ease, background 0.14s ease;
-}
-
-.card-info-btn:hover,
-.card-info-btn:focus-visible {
-  opacity: 1;
-  background: rgba(20, 21, 19, 0.06);
-}
-
-.card-info-btn svg {
-  width: 14px;
-  height: 14px;
 }
 
 /* Buttons */
@@ -884,6 +886,13 @@ button, select {
   align-items: center;
   gap: 8px;
   margin-top: 18px;
+}
+
+.modal-demo-hint {
+  margin-top: 8px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #7a7d76;
 }
 
 .pill-btn {

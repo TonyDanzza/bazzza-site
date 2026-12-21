@@ -61,6 +61,7 @@
     modalTakeawayList: $('modal-takeaway-list'),
     modalActions: $('modal-actions'),
     modalDemoUrl: $('modal-demo-url'),
+    modalDemoHint: $('modal-demo-hint'),
     modalCopyCodeBtn: $('modal-copy-code-btn'),
     modalCopyCodeLabel: $('modal-copy-code-label'),
     modalOpenUrl: $('modal-open-url'),
@@ -351,11 +352,9 @@
   const renderCardHtml = (card) => {
     const sub = capFirst(card.ind || card.g);
     const demoUrl = safeRelUrl(card.dm);
-    const badge = demoUrl
-      ? '<div class="card-badges"><span class="badge-float badge-float-demo"><span class="badge-demo-dot" aria-hidden="true"></span>демо</span></div>'
-      : (card.aw && card.aw.length
-        ? `<div class="card-badges"><span class="badge-float badge-float-dark">${esc(card.aw[0])}</span></div>`
-        : '');
+    const badge = !demoUrl && card.aw && card.aw.length
+      ? `<div class="card-badges"><span class="badge-float badge-float-dark">${esc(card.aw[0])}</span></div>`
+      : '';
 
     const mediaHtml = `
       <div class="card-media">
@@ -365,31 +364,12 @@
     `;
 
     const metaInner = `<span class="card-sub"><span class="card-code">${esc(card.id)}</span>${esc(sub)}</span>`;
-
-    if (demoUrl) {
-      const infoIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>';
-      return `
-        <article class="card card-live">
-          <a class="card-trigger" href="${esc(demoUrl)}" aria-label="Открыть живое демо ${esc(card.t)} (${esc(card.id)})">
-            ${mediaHtml}
-          </a>
-          <div class="card-head">
-            <a class="card-title-link" href="${esc(demoUrl)}" tabindex="-1" aria-hidden="true">
-              <span class="card-title">${esc(card.t)}</span>
-            </a>
-            <button type="button" class="card-info-btn" data-card-id="${esc(card.id)}" aria-label="О сайте ${esc(card.t)} (${esc(card.id)})" title="О сайте">
-              ${infoIcon}
-            </button>
-          </div>
-          <a class="card-meta" href="${esc(demoUrl)}" tabindex="-1" aria-hidden="true">
-            ${metaInner}
-          </a>
-        </article>
-      `;
-    }
+    const demoBadgeLayer = demoUrl
+      ? `<div class="card-badge-layer"><a class="badge-float badge-float-demo" href="${esc(demoUrl)}" aria-label="Открыть живое демо ${esc(card.t)} (${esc(card.id)})"><span class="badge-demo-dot" aria-hidden="true"></span>Живое демо</a></div>`
+      : '';
 
     return `
-      <article class="card">
+      <article class="card${demoUrl ? ' card-live' : ''}">
         <button type="button" class="card-trigger" data-card-id="${esc(card.id)}" aria-label="${esc(card.t)} (${esc(card.id)})">
           ${mediaHtml}
           <div class="card-head">
@@ -397,6 +377,7 @@
           </div>
           <div class="card-meta">${metaInner}</div>
         </button>
+        ${demoBadgeLayer}
       </article>
     `;
   };
@@ -697,12 +678,14 @@
     if (demoUrl) {
       el.modalDemoUrl.href = demoUrl;
       el.modalDemoUrl.hidden = false;
+      el.modalDemoHint.hidden = false;
       el.modalOpenUrl.className = 'pill-btn pill-btn-soft';
       el.modalOpenLabel.textContent = 'Открыть сайт';
       el.modalActions.append(el.modalDemoUrl, el.modalCopyCodeBtn, el.modalOpenUrl, el.modalBlocksToggle);
     } else {
       el.modalDemoUrl.href = '#';
       el.modalDemoUrl.hidden = true;
+      el.modalDemoHint.hidden = true;
       el.modalOpenUrl.className = 'pill-btn pill-btn-dark';
       el.modalOpenLabel.textContent = 'Открыть сайт';
       el.modalActions.append(el.modalOpenUrl, el.modalCopyCodeBtn, el.modalDemoUrl, el.modalBlocksToggle);
@@ -920,6 +903,7 @@
         openCard(id, false);
       } else if (!id && el.cardDialog.open) {
         el.cardDialog.close();
+        state.activeCardId = null;
       }
     });
   };
