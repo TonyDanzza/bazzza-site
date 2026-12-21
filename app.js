@@ -17,22 +17,41 @@
     role: '',
     tone: '',
     color: '',
+    pilotOnly: false,
     sort: 'curated',
     activeCardId: null,
     activeModalRole: '',
+    pilotCache: new Map(),
+    pilotPromises: new Map(),
+    pilotFailed: new Set(),
   };
+
+  const PILOT_ROLE_LABELS = {
+    hero: 'Первый экран',
+    header: 'Шапка',
+    footer: 'Подвал',
+    cards: 'Карточки',
+    faq: 'Вопросы и ответы',
+    section: 'Секция',
+  };
+
+  const SAFE_COLOR_RE = /^(?:#[0-9a-fA-F]{3,8}|(?:rgba?|hsla?|lab|lch|oklab|oklch)\(\s*[\d.,\s/%+-]+\s*\))$/;
 
   const $ = (id) => document.getElementById(id);
 
   const el = {
     brandLink: $('brand-link'),
     headerStat: $('header-stat'),
-    extHelpBtn: $('ext-help-btn'),
+    pilotJumpBtn: $('pilot-jump-btn'),
+    pilotJumpLabel: $('pilot-jump-label'),
     query: $('query'),
     clearQuery: $('clear-query'),
     groupFilter: $('group-filter'),
     roleFilter: $('role-filter'),
     sortSelect: $('sort-select'),
+    pilotFilter: $('pilot-filter'),
+    pilotFilterLabel: $('pilot-filter-label'),
+    pilotDivider: $('pilot-divider'),
     toneFilters: $('tone-filters'),
     colorFilters: $('color-filters'),
     resultCount: $('result-count'),
@@ -43,6 +62,7 @@
     loadMore: $('load-more'),
     indexStatus: $('index-status'),
     cardDialog: $('card-dialog'),
+    modalBody: $('modal-body'),
     modalCodeBtn: $('modal-code-btn'),
     modalHeadMeta: $('modal-head-meta'),
     modalPrev: $('modal-prev'),
@@ -54,13 +74,17 @@
     modalDomain: $('modal-domain'),
     modalSummary: $('modal-summary'),
     modalOpenUrl: $('modal-open-url'),
+    pilotCtaCard: $('pilot-cta-card'),
+    pilotCtaHeading: $('pilot-cta-heading'),
+    pilotCtaScroll: $('pilot-cta-scroll'),
     modalMetaList: $('modal-meta-list'),
     modalSwatches: $('modal-swatches'),
+    pilotBlocksSection: $('pilot-blocks-section'),
+    pilotBlocksMeta: $('pilot-blocks-meta'),
+    modalPilotBlocks: $('modal-pilot-blocks'),
     modalRoleTabs: $('modal-role-tabs'),
     modalBlocks: $('modal-blocks'),
     blocksCount: $('blocks-count'),
-    extDialog: $('ext-dialog'),
-    extClose: $('ext-close'),
     toast: $('toast'),
   };
 
@@ -124,26 +148,66 @@
     }, 1800);
   };
 
+  const safeRelUrl = (url) => {
+    const raw = String(url ?? '').trim();
+    if (!raw || raw.startsWith('/') || raw.includes('..') || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(raw)) {
+      return '';
+    }
+    return raw;
+  };
+
+  const fallbackCopy = (text) => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    if (typeof ta.setSelectionRange === 'function') {
+      ta.setSelectionRange(0, text.length);
+    }
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } finally {
+      ta.remove();
+    }
+    if (!ok) {
+      throw new Error('execCommand copy failed');
+    }
+  };
+
   const copyText = async (value, label) => {
     const text = String(value ?? '');
     if (!text) return;
     try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
+      if (navigator.clipboard && window.isSecureContext && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          fallbackCopy(text);
+        }
       } else {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
+        fallbackCopy(text);
       }
       showToast(label || `Скопировано: ${text}`);
     } catch {
-      showToast(`Код: ${text}`);
+      showToast(text.length <= 64 ? `Код: ${text}` : 'Не удалось скопировать');
     }
+  };
+
+  const cleanFontName = (raw) => {
+    const first = String(raw ?? '').split(',')[0].trim().replace(/^["']+|["']+$/g, '');
+    return first || String(raw ?? '').trim();
+  };
+
+  const formatKb = (chars) => {
+    const kb = Math.max(1, Math.round(Number(chars || 0) / 1024));
+    return `${kb} КБ`;
   };
 
   const buildBaseSearchText = (card) => {
@@ -214,6 +278,19 @@
       `${formatNum(meta.totalSites)} ${plural(meta.totalSites, 'сайт', 'сайта', 'сайтов')} · ` +
       `${formatNum(meta.totalBlocks)} ${plural(meta.totalBlocks, 'блок', 'блока', 'блоков')}`;
 
+    const pilotSites = Number(meta.pilotSitesCount || 0);
+    const pilotBlocks = Number(meta.pilotBlocksCount || 0);
+    if (pilotSites > 0) {
+      el.pilotFilter.hidden = false;
+      el.pilotDivider.hidden = false;
+      el.pilotFilterLabel.textContent = `С кодом блоков (${formatNum(pilotSites)})`;
+      el.pilotJumpBtn.hidden = false;
+      el.pilotJumpLabel.textContent =
+        pilotBlocks > 0
+          ? `Код блоков · ${formatNum(pilotBlocks)}`
+          : `С кодом блоков · ${formatNum(pilotSites)}`;
+    }
+
     const groupFrag = document.createDocumentFragment();
     for (const item of meta.groups || []) {
       const opt = document.createElement('option');
@@ -266,9 +343,10 @@
   };
 
   const hasActiveFilters = () =>
-    Boolean(state.query || state.group || state.role || state.tone || state.color || state.sort !== 'curated');
+    Boolean(state.query || state.group || state.role || state.tone || state.color || state.pilotOnly || state.sort !== 'curated');
 
   const cardMatches = (card, tokens) => {
+    if (state.pilotOnly && !(card.pb > 0)) return false;
     if (state.group && card.g !== state.group) return false;
     if (state.role && !(card.rl || []).includes(state.role)) return false;
     if (state.tone && card.tn !== state.tone) return false;
@@ -313,11 +391,15 @@
     const awardBadge = card.aw && card.aw.length
       ? `<div class="card-badges"><span class="badge-float badge-float-lime">${esc(card.aw[0])}</span></div>`
       : '';
+    const codeBadge = card.pb > 0
+      ? `<div class="card-badges-left"><span class="badge-float badge-float-code"><span class="badge-code-dot" aria-hidden="true"></span>Код · ${card.pb} ${plural(card.pb, 'блок', 'блока', 'блоков')}</span></div>`
+      : '';
 
     return `
       <button type="button" class="card" data-card-id="${esc(card.id)}" aria-label="${esc(card.t)} (${esc(card.id)})">
         <div class="card-media">
           <img src="${esc(card.im)}" width="${Number(card.w) || 800}" height="${Number(card.h) || 500}" alt="${esc(card.t)}" loading="lazy" decoding="async">
+          ${codeBadge}
           ${awardBadge}
         </div>
         <div class="card-head">
@@ -370,7 +452,7 @@
     const exactId = normalized ? state.cardsById.get(normalized.toUpperCase()) : null;
 
     let matches;
-    if (exactId && !state.group && !state.role && !state.tone && !state.color) {
+    if (exactId && !state.group && !state.role && !state.tone && !state.color && !state.pilotOnly) {
       matches = [exactId];
     } else {
       matches = state.cards.filter((c) => cardMatches(c, tokens));
@@ -387,6 +469,7 @@
     state.role = '';
     state.tone = '';
     state.color = '';
+    state.pilotOnly = false;
     state.sort = 'curated';
     el.query.value = '';
     el.groupFilter.value = '';
@@ -397,12 +480,156 @@
   };
 
   const syncFacetPressed = () => {
+    el.pilotFilter.setAttribute('aria-pressed', state.pilotOnly ? 'true' : 'false');
+    el.pilotJumpBtn.setAttribute('aria-pressed', state.pilotOnly ? 'true' : 'false');
     for (const btn of el.toneFilters.querySelectorAll('[data-tone]')) {
       btn.setAttribute('aria-pressed', btn.dataset.tone === state.tone ? 'true' : 'false');
     }
     for (const btn of el.colorFilters.querySelectorAll('[data-color]')) {
       btn.setAttribute('aria-pressed', btn.dataset.color === state.color ? 'true' : 'false');
     }
+  };
+
+  const ensurePilotBlocksLoaded = (card) => {
+    if (!card || !card.pbu) return Promise.resolve(null);
+    const url = safeRelUrl(card.pbu);
+    if (!url) {
+      state.pilotFailed.add(card.id);
+      return Promise.resolve(null);
+    }
+    if (state.pilotCache.has(card.id)) return Promise.resolve(state.pilotCache.get(card.id));
+    if (state.pilotPromises.has(card.id)) return state.pilotPromises.get(card.id);
+
+    const promise = fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((blocks) => {
+        if (!Array.isArray(blocks)) throw new Error('Некорректный формат блоков');
+        state.pilotCache.set(card.id, blocks);
+        state.pilotFailed.delete(card.id);
+        state.pilotPromises.delete(card.id);
+        if (state.activeCardId === card.id && el.cardDialog.open) {
+          renderPilotBlocks(card);
+        }
+        return blocks;
+      })
+      .catch(() => {
+        state.pilotPromises.delete(card.id);
+        state.pilotFailed.add(card.id);
+        if (state.activeCardId === card.id && el.cardDialog.open) {
+          renderPilotBlocks(card);
+        }
+        return null;
+      });
+    state.pilotPromises.set(card.id, promise);
+    return promise;
+  };
+
+  const renderPilotBlocks = (card) => {
+    if (!card || !card.pbu) {
+      el.pilotBlocksSection.hidden = true;
+      el.modalPilotBlocks.innerHTML = '';
+      return;
+    }
+    el.pilotBlocksSection.hidden = false;
+
+    const blocks = state.pilotCache.get(card.id);
+    if (!blocks) {
+      if (state.pilotFailed.has(card.id)) {
+        el.pilotBlocksMeta.textContent = 'Ошибка загрузки';
+        el.modalPilotBlocks.innerHTML =
+          '<div class="blocks-empty">Не удалось загрузить готовые блоки. ' +
+          '<button type="button" class="chip" id="retry-pilot-btn">Повторить</button></div>';
+        const retryBtn = document.getElementById('retry-pilot-btn');
+        if (retryBtn) {
+          retryBtn.addEventListener('click', () => {
+            state.pilotFailed.delete(card.id);
+            renderPilotBlocks(card);
+            ensurePilotBlocksLoaded(card);
+          });
+        }
+        return;
+      }
+      el.pilotBlocksMeta.textContent = 'Загрузка блоков…';
+      el.modalPilotBlocks.innerHTML = '<div class="blocks-empty">Загружаем готовые блоки с кодом и промптом…</div>';
+      return;
+    }
+
+    el.pilotBlocksMeta.textContent =
+      `${blocks.length} ${plural(blocks.length, 'блок', 'блока', 'блоков')} · HTML+CSS и промпт прямо в браузере, без расширений`;
+
+    el.modalPilotBlocks.innerHTML = blocks.map((b, idx) => {
+      const roleLabel = PILOT_ROLE_LABELS[b.role] || b.role || 'Блок';
+      const imgUrl = safeRelUrl(b.image);
+      const dims = b.width && b.height ? `${Number(b.width)}×${Number(b.height)} px` : '';
+      const rawFonts = Array.isArray(b.fonts) ? b.fonts : [];
+      const seenFonts = new Set();
+      const fontPills = [];
+      for (const f of rawFonts) {
+        const clean = cleanFontName(f);
+        if (clean && !seenFonts.has(clean.toLowerCase())) {
+          seenFonts.add(clean.toLowerCase());
+          fontPills.push(`<span class="pilot-font-pill" title="${esc(f)}">${esc(clean)}</span>`);
+        }
+      }
+      const validColors = (Array.isArray(b.colors) ? b.colors : [])
+        .map((c) => String(c || '').trim())
+        .filter((c) => SAFE_COLOR_RE.test(c))
+        .slice(0, 8);
+      const colorDots = validColors.length
+        ? `<span class="pilot-color-dots" aria-label="Цвета блока">${validColors
+            .map((c) => `<i style="background:${esc(c)}" title="${esc(c)}"></i>`)
+            .join('')}</span>`
+        : '';
+      const codeStr = String(b.code || '');
+      const hasCode = Boolean(codeStr);
+      const hasPrompt = Boolean(b.prompt);
+      const copyIco = '<svg class="copy-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+
+      return `
+        <article class="pilot-block-card" data-pilot-idx="${idx}">
+          ${imgUrl ? `
+            <div class="pilot-block-media">
+              <button type="button" class="pilot-block-zoom" data-pilot-zoom="${idx}" aria-expanded="false" aria-label="Увеличить скриншот: ${esc(b.title || 'блок')}">
+                <img src="${esc(imgUrl)}" width="${Number(b.width) || 960}" height="${Number(b.height) || 540}" alt="${esc(b.title || 'Готовый блок')}" loading="lazy" decoding="async">
+              </button>
+            </div>
+          ` : ''}
+          <div class="pilot-block-body">
+            <div class="pilot-block-head">
+              <div class="pilot-block-badges">
+                <span class="role-badge">${esc(roleLabel)}</span>
+                ${b.tag ? `<span class="tag-pill">&lt;${esc(b.tag)}&gt;</span>` : ''}
+              </div>
+              ${dims ? `<span class="pilot-block-dim">${esc(dims)}</span>` : ''}
+            </div>
+            <h4 class="pilot-block-title">${esc(b.title || 'Блок')}</h4>
+            ${(fontPills.length || colorDots) ? `
+              <div class="pilot-block-meta">
+                ${fontPills.length ? `<span class="pilot-block-fonts">${fontPills.join('')}</span>` : ''}
+                ${colorDots}
+              </div>
+            ` : ''}
+            <div class="pilot-block-actions">
+              ${hasPrompt ? `<button type="button" class="btn btn-dark pilot-btn" data-pilot-copy="prompt" data-pilot-idx="${idx}">${copyIco}<span>Копировать промпт</span></button>` : ''}
+              ${hasCode ? `<button type="button" class="btn btn-outline pilot-btn" data-pilot-copy="code" data-pilot-idx="${idx}"><span>Копировать HTML+CSS</span></button>` : ''}
+              ${hasCode ? `<button type="button" class="pilot-code-toggle" data-pilot-toggle="${idx}" aria-expanded="false">Посмотреть код</button>` : ''}
+            </div>
+          </div>
+          ${hasCode ? `
+            <div class="pilot-code-panel" id="pilot-code-panel-${idx}" hidden>
+              <div class="pilot-code-bar">
+                <span>HTML + CSS · ${esc(formatKb(codeStr.length))}</span>
+                <button type="button" class="code-pill" data-pilot-copy="code" data-pilot-idx="${idx}">Копировать</button>
+              </div>
+              <pre class="pilot-code-pre"><code id="pilot-code-src-${idx}"></code></pre>
+            </div>
+          ` : ''}
+        </article>
+      `;
+    }).join('');
   };
 
   const renderModalBlocks = (card) => {
@@ -461,7 +688,7 @@
     el.blocksCount.textContent = `${shown.length} ${plural(shown.length, 'блок', 'блока', 'блоков')}`;
 
     if (shown.length === 0) {
-      el.modalBlocks.innerHTML = '<div class="blocks-empty">Подтверждённых блоков пока нет — откройте оригинал и разберите через расширение.</div>';
+      el.modalBlocks.innerHTML = '<div class="blocks-empty">Подтверждённых блоков пока нет — откройте оригинал, чтобы посмотреть страницу.</div>';
       return;
     }
 
@@ -547,13 +774,25 @@
         `).join('')
       : '<p class="section-sub">Палитра не определена.</p>';
 
+    if (card.pb > 0 && card.pbu) {
+      el.pilotCtaCard.hidden = false;
+      el.pilotCtaHeading.textContent =
+        `${card.pb} ${plural(card.pb, 'готовый блок', 'готовых блока', 'готовых блоков')} с кодом и промптом`;
+    } else {
+      el.pilotCtaCard.hidden = true;
+    }
+
     ensureComponentsLoaded();
+    if (card.pbu) {
+      ensurePilotBlocksLoaded(card);
+    }
+    renderPilotBlocks(card);
     renderModalBlocks(card);
 
     if (!el.cardDialog.open) {
       el.cardDialog.showModal();
     }
-    el.cardDialog.querySelector('#modal-body').scrollTop = 0;
+    el.modalBody.scrollTop = 0;
 
     if (updateHash && location.hash !== `#${card.id}`) {
       history.replaceState(null, '', `#${card.id}`);
@@ -577,10 +816,22 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
-    el.extHelpBtn.addEventListener('click', () => el.extDialog.showModal());
-    el.extClose.addEventListener('click', () => el.extDialog.close());
-    el.extDialog.addEventListener('click', (e) => {
-      if (e.target === el.extDialog) el.extDialog.close();
+    const togglePilotFilter = (scrollToGrid = false) => {
+      state.pilotOnly = !state.pilotOnly;
+      syncFacetPressed();
+      applyFilters();
+      if (scrollToGrid && state.pilotOnly) {
+        el.pilotFilter.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    };
+
+    el.pilotFilter.addEventListener('click', () => togglePilotFilter(false));
+    el.pilotJumpBtn.addEventListener('click', () => togglePilotFilter(true));
+
+    el.pilotCtaScroll.addEventListener('click', () => {
+      if (!el.pilotBlocksSection.hidden) {
+        el.pilotBlocksSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     });
 
     let searchTimer = null;
@@ -657,6 +908,44 @@
         closeCardModal();
         return;
       }
+      const pilotZoom = e.target.closest('[data-pilot-zoom]');
+      if (pilotZoom) {
+        const expanded = pilotZoom.getAttribute('aria-expanded') === 'true';
+        pilotZoom.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+        return;
+      }
+      const pilotCopy = e.target.closest('[data-pilot-copy]');
+      if (pilotCopy) {
+        const idx = Number(pilotCopy.dataset.pilotIdx);
+        const kind = pilotCopy.dataset.pilotCopy;
+        const blocks = state.pilotCache.get(state.activeCardId) || [];
+        const block = blocks[idx];
+        if (!block) return;
+        if (kind === 'prompt') {
+          copyText(block.prompt, 'Промпт скопирован');
+        } else {
+          copyText(block.code, 'HTML+CSS скопирован');
+        }
+        return;
+      }
+      const pilotToggle = e.target.closest('[data-pilot-toggle]');
+      if (pilotToggle) {
+        const idx = Number(pilotToggle.dataset.pilotToggle);
+        const panel = document.getElementById(`pilot-code-panel-${idx}`);
+        const codeEl = document.getElementById(`pilot-code-src-${idx}`);
+        if (!panel || !codeEl) return;
+        const willOpen = panel.hidden;
+        if (willOpen && !codeEl.dataset.filled) {
+          const blocks = state.pilotCache.get(state.activeCardId) || [];
+          const block = blocks[idx];
+          codeEl.textContent = block ? String(block.code || '') : '';
+          codeEl.dataset.filled = '1';
+        }
+        panel.hidden = !willOpen;
+        pilotToggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        pilotToggle.textContent = willOpen ? 'Скрыть код' : 'Посмотреть код';
+        return;
+      }
       const copyTarget = e.target.closest('[data-copy-value]');
       if (copyTarget) {
         const val = copyTarget.dataset.copyValue;
@@ -679,7 +968,7 @@
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === '/' && !el.cardDialog.open && !el.extDialog.open) {
+      if (e.key === '/' && !el.cardDialog.open) {
         const tag = (document.activeElement?.tagName || '').toLowerCase();
         if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
           e.preventDefault();

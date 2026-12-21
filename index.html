@@ -12,11 +12,11 @@
   <meta property="og:description" content="511 сайтов и 5 973 проверенных интерфейсных блока с мгновенным поиском по отрасли, роли и палитре.">
   <meta name="color-scheme" content="light">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23191a18'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23d5fa63'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=02504e69">
+  <link rel="stylesheet" href="styles.css?v=118c4f85">
 </head>
-<body data-meta-url="data/meta.json?v=8c370281"
-      data-catalog-url="data/catalog.json?v=ec42f14a"
-      data-components-url="data/components.json?v=786e07a1">
+<body data-meta-url="data/meta.json?v=909439f0"
+      data-catalog-url="data/catalog.json?v=3aece72b"
+      data-components-url="data/components.json?v=4794b6a9">
 
   <header class="topbar">
     <div class="wrap topbar-inner">
@@ -26,9 +26,9 @@
       </a>
       <div class="topbar-meta">
         <span class="topbar-stat" id="header-stat">Загрузка каталога…</span>
-        <button class="ext-pill" id="ext-help-btn" type="button">
-          <span class="ext-pill-dot" aria-hidden="true"></span>
-          <span>Расширение «Разобрать»</span>
+        <button class="pilot-pill" id="pilot-jump-btn" type="button" hidden>
+          <span class="pilot-pill-dot" aria-hidden="true"></span>
+          <span id="pilot-jump-label">С кодом блоков</span>
         </button>
       </div>
     </div>
@@ -38,7 +38,7 @@
     <section class="hero-compact" aria-labelledby="page-title">
       <div class="hero-copy">
         <h1 id="page-title">Библиотека сайтов</h1>
-        <p class="hero-sub">Поиск по отрасли, типу блока, приёму, палитре и коду карточки — мгновенно в браузере, без ИИ.</p>
+        <p class="hero-sub">Поиск по отрасли, типу блока, приёму, палитре и коду — готовые блоки с HTML+CSS и промптом прямо в браузере, без расширений.</p>
       </div>
     </section>
 
@@ -77,6 +77,13 @@
       </div>
 
       <div class="facet-row">
+        <button class="chip chip-pilot" id="pilot-filter" type="button" aria-pressed="false" hidden>
+          <span class="chip-pilot-dot" aria-hidden="true"></span>
+          <span id="pilot-filter-label">С кодом блоков</span>
+        </button>
+
+        <div class="facet-divider" id="pilot-divider" aria-hidden="true" hidden></div>
+
         <div class="facet-group" id="tone-filters" role="group" aria-label="Светлота палитры">
           <button class="chip" type="button" data-tone="" aria-pressed="true">Любой тон</button>
         </div>
@@ -154,19 +161,18 @@
             </a>
           </div>
 
-          <section class="ext-card" aria-label="Разобрать через расширение BAZZZA">
-            <div class="ext-card-title">
-              <span class="ext-card-badge">Расширение</span>
-              <strong>Разобрать через расширение BAZZZA</strong>
+          <section class="pilot-cta-card" id="pilot-cta-card" aria-label="Готовые блоки в браузере" hidden>
+            <div class="pilot-cta-title">
+              <span class="pilot-cta-badge">Без расширений</span>
+              <strong id="pilot-cta-heading">Готовые блоки с кодом и промптом</strong>
             </div>
-            <p class="ext-card-desc">
-              Откройте оригинал, нажмите иконку <strong>BAZZZA</strong> в браузере и кликните по нужному блоку — расширение снимет живой HTML/CSS и соберёт готовый промпт.
+            <p class="pilot-cta-desc">
+              Копируйте промпт или HTML+CSS в один клик прямо внутри bazzza.art — работает в Safari и любом браузере.
             </p>
-            <ol class="ext-steps">
-              <li>Нажмите <b>«Открыть оригинал ↗»</b></li>
-              <li>Запустите иконку расширения BAZZZA</li>
-              <li>Выделите элемент и скопируйте код или промпт</li>
-            </ol>
+            <button type="button" class="btn btn-dark pilot-cta-btn" id="pilot-cta-scroll">
+              <span>Перейти к готовым блокам</span>
+              <span aria-hidden="true">↓</span>
+            </button>
           </section>
 
           <dl class="meta-list" id="modal-meta-list"></dl>
@@ -181,6 +187,14 @@
         <div class="swatches" id="modal-swatches"></div>
       </section>
 
+      <section class="modal-section pilot-blocks-section" id="pilot-blocks-section" aria-labelledby="pilot-blocks-heading" hidden>
+        <div class="section-head">
+          <h3 id="pilot-blocks-heading">Готовые блоки для переноса</h3>
+          <span class="section-sub" id="pilot-blocks-meta">Код и промпт прямо в браузере — работает в Safari без расширений</span>
+        </div>
+        <div class="pilot-blocks-list" id="modal-pilot-blocks"></div>
+      </section>
+
       <section class="modal-section" aria-labelledby="blocks-heading">
         <div class="section-head">
           <h3 id="blocks-heading">Найденные блоки и приёмы</h3>
@@ -192,32 +206,8 @@
     </div>
   </dialog>
 
-  <dialog id="ext-dialog" class="modal modal-compact" aria-labelledby="ext-dialog-title">
-    <div class="modal-head">
-      <div class="modal-head-left">
-        <span class="code-pill code-pill-accent">BAZZZA EXT</span>
-      </div>
-      <button class="icon-btn" id="ext-close" type="button" aria-label="Закрыть">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18"></path>
-        </svg>
-      </button>
-    </div>
-    <div class="ext-dialog-body">
-      <h2 id="ext-dialog-title">Как работает разбор через расширение</h2>
-      <p>В онлайн-каталоге вы находите референс по задаче, роли блока и палитре. Для точного HTML/CSS и промпта откройте оригинальный сайт и разберите живой элемент.</p>
-      <ol class="ext-steps ext-steps-lg">
-        <li>Найдите сайт в каталоге и откройте карточку.</li>
-        <li>Нажмите <strong>«Открыть оригинал ↗»</strong>.</li>
-        <li>Нажмите иконку расширения <strong>BAZZZA</strong> на панели Chrome.</li>
-        <li>Наведите на любой блок или кнопку и скопируйте HTML, CSS или готовый промпт.</li>
-      </ol>
-      <p class="ext-dialog-note">Каталог работает локально в браузере и не передаёт ваши запросы в ИИ.</p>
-    </div>
-  </dialog>
-
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="app.js?v=8e8f0ae1" defer></script>
+  <script src="app.js?v=a27430c1" defer></script>
 </body>
 </html>
