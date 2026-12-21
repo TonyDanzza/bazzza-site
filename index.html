@@ -12,7 +12,7 @@
   <meta property="og:description" content="511 сайтов, 5 973 проверенных блока и живые интерактивные демо с разбором элементов прямо на bazzza.art.">
   <meta name="color-scheme" content="light">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23191a18'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23d5fa63'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=0b934bdd">
+  <link rel="stylesheet" href="styles.css?v=98928c6e">
 </head>
 <body data-meta-url="data/meta.json?v=1597f5a9"
       data-catalog-url="data/catalog.json?v=dc89bf42"
@@ -112,97 +112,139 @@
   </footer>
 
   <dialog id="card-dialog" class="modal" aria-labelledby="modal-title">
-    <button class="modal-close-float" id="modal-close" type="button" aria-label="Закрыть" title="Закрыть (Esc)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-        <path d="M6 6l12 12M18 6L6 18"></path>
-      </svg>
-    </button>
+    <div class="modal-stage" id="modal-stage">
+      <button class="modal-peek modal-peek-prev is-empty" id="modal-peek-prev" type="button" aria-label="Предыдущая карточка" disabled tabindex="-1" aria-hidden="true">
+        <span class="modal-peek-media">
+          <img id="modal-peek-prev-img" alt="" decoding="async">
+          <span class="modal-peek-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 18l-6-6 6-6"></path>
+            </svg>
+          </span>
+        </span>
+        <span class="modal-peek-info">
+          <span class="modal-peek-meta">
+            <span class="modal-peek-code" id="modal-peek-prev-code"></span>
+            <span class="modal-peek-demo" id="modal-peek-prev-demo" hidden><span class="badge-demo-dot" aria-hidden="true"></span>демо</span>
+          </span>
+          <span class="modal-peek-title" id="modal-peek-prev-title"></span>
+          <span class="modal-peek-niche" id="modal-peek-prev-niche"></span>
+        </span>
+      </button>
 
-    <div class="modal-body" id="modal-body">
-      <div class="modal-media">
-        <img id="modal-img" alt="">
-        <button class="modal-nav modal-nav-prev" id="modal-prev" type="button" aria-label="Предыдущая карточка" title="Предыдущая (←)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M15 18l-6-6 6-6"></path>
+      <div class="modal-card" id="modal-card" tabindex="-1" autofocus>
+        <button class="modal-close-float" id="modal-close" type="button" aria-label="Закрыть" title="Закрыть (Esc)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"></path>
           </svg>
         </button>
-        <button class="modal-nav modal-nav-next" id="modal-next" type="button" aria-label="Следующая карточка" title="Следующая (→)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 18l6-6-6-6"></path>
-          </svg>
-        </button>
-      </div>
 
-      <div class="modal-editorial">
-        <div class="modal-main-col">
-          <div class="modal-code-row">
-            <button class="modal-code-btn" id="modal-code-btn" type="button" title="Скопировать код карточки"></button>
-            <span class="modal-domain" id="modal-domain"></span>
-          </div>
-          <h2 class="modal-title" id="modal-title"></h2>
-          <p class="modal-summary" id="modal-summary"></p>
-
-          <div class="modal-takeaways" id="modal-takeaways" hidden>
-            <p class="modal-micro-label">Что брать</p>
-            <ul class="takeaway-list" id="modal-takeaway-list"></ul>
-          </div>
-
-          <div class="modal-actions" id="modal-actions">
-            <a id="modal-demo-url" class="pill-btn pill-btn-dark" href="#" hidden>
-              <span>Открыть живое демо</span>
-            </a>
-            <button id="modal-copy-code-btn" class="pill-btn pill-btn-soft" type="button">
-              <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="9" y="9" width="11" height="11" rx="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        <div class="modal-body" id="modal-body">
+          <div class="modal-media">
+            <img id="modal-img" alt="">
+            <button class="modal-nav modal-nav-prev" id="modal-prev" type="button" aria-label="Предыдущая карточка" title="Предыдущая (←)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 18l-6-6 6-6"></path>
               </svg>
-              <span id="modal-copy-code-label">Скопировать код</span>
             </button>
-            <a id="modal-open-url" class="pill-btn pill-btn-soft" href="#" target="_blank" rel="noopener noreferrer">
-              <span id="modal-open-label">Открыть сайт</span>
-            </a>
-            <button id="modal-blocks-toggle" class="pill-btn pill-btn-soft" type="button" aria-expanded="false" aria-controls="modal-blocks-panel">
-              <span id="modal-blocks-toggle-label">Все блоки</span>
-              <svg class="toggle-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m6 9 6 6 6-6"></path>
+            <button class="modal-nav modal-nav-next" id="modal-next" type="button" aria-label="Следующая карточка" title="Следующая (→)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 18l6-6-6-6"></path>
               </svg>
             </button>
           </div>
-          <p class="modal-demo-hint" id="modal-demo-hint" hidden>Откроется живой сайт: кликните по любому элементу, чтобы скопировать промпт</p>
+
+          <div class="modal-editorial">
+            <div class="modal-main-col">
+              <div class="modal-code-row">
+                <button class="modal-code-btn" id="modal-code-btn" type="button" title="Скопировать код карточки"></button>
+                <span class="modal-domain" id="modal-domain"></span>
+              </div>
+              <h2 class="modal-title" id="modal-title"></h2>
+              <p class="modal-summary" id="modal-summary"></p>
+
+              <div class="modal-takeaways" id="modal-takeaways" hidden>
+                <p class="modal-micro-label">Что брать</p>
+                <ul class="takeaway-list" id="modal-takeaway-list"></ul>
+              </div>
+
+              <div class="modal-actions" id="modal-actions">
+                <a id="modal-demo-url" class="pill-btn pill-btn-dark" href="#" hidden>
+                  <span>Открыть живое демо</span>
+                </a>
+                <button id="modal-copy-code-btn" class="pill-btn pill-btn-soft" type="button">
+                  <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="11" height="11" rx="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                  <span id="modal-copy-code-label">Скопировать код</span>
+                </button>
+                <a id="modal-open-url" class="pill-btn pill-btn-soft" href="#" target="_blank" rel="noopener noreferrer">
+                  <span id="modal-open-label">Открыть сайт</span>
+                </a>
+                <button id="modal-blocks-toggle" class="pill-btn pill-btn-soft" type="button" aria-expanded="false" aria-controls="modal-blocks-panel">
+                  <span id="modal-blocks-toggle-label">Все блоки</span>
+                  <svg class="toggle-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6"></path>
+                  </svg>
+                </button>
+              </div>
+              <p class="modal-demo-hint" id="modal-demo-hint" hidden>Откроется живой сайт: кликните по любому элементу, чтобы скопировать промпт</p>
+            </div>
+
+            <aside class="modal-tax-col" aria-label="Свойства сайта">
+              <div class="tax-group" id="tax-niche-group">
+                <p class="modal-micro-label">Ниша</p>
+                <div class="tax-pills" id="modal-niche"></div>
+              </div>
+
+              <div class="tax-group" id="tax-style-group">
+                <p class="modal-micro-label">Стиль и палитра</p>
+                <div class="tax-pills" id="modal-style-palette"></div>
+              </div>
+
+              <div class="tax-group" id="tax-patterns-group" hidden>
+                <p class="modal-micro-label">Приёмы</p>
+                <div class="tax-pills" id="modal-patterns"></div>
+              </div>
+
+              <div class="tax-group" id="tax-awards-group" hidden>
+                <p class="modal-micro-label">Награды</p>
+                <div class="tax-pills" id="modal-awards"></div>
+              </div>
+            </aside>
+          </div>
+
+          <section class="modal-blocks-panel" id="modal-blocks-panel" hidden>
+            <div class="role-tabs" id="modal-role-tabs" role="group" aria-label="Фильтр блоков карточки"></div>
+            <div class="blocks-list" id="modal-blocks"></div>
+          </section>
         </div>
-
-        <aside class="modal-tax-col" aria-label="Свойства сайта">
-          <div class="tax-group" id="tax-niche-group">
-            <p class="modal-micro-label">Ниша</p>
-            <div class="tax-pills" id="modal-niche"></div>
-          </div>
-
-          <div class="tax-group" id="tax-style-group">
-            <p class="modal-micro-label">Стиль и палитра</p>
-            <div class="tax-pills" id="modal-style-palette"></div>
-          </div>
-
-          <div class="tax-group" id="tax-patterns-group" hidden>
-            <p class="modal-micro-label">Приёмы</p>
-            <div class="tax-pills" id="modal-patterns"></div>
-          </div>
-
-          <div class="tax-group" id="tax-awards-group" hidden>
-            <p class="modal-micro-label">Награды</p>
-            <div class="tax-pills" id="modal-awards"></div>
-          </div>
-        </aside>
       </div>
 
-      <section class="modal-blocks-panel" id="modal-blocks-panel" hidden>
-        <div class="role-tabs" id="modal-role-tabs" role="group" aria-label="Фильтр блоков карточки"></div>
-        <div class="blocks-list" id="modal-blocks"></div>
-      </section>
+      <button class="modal-peek modal-peek-next is-empty" id="modal-peek-next" type="button" aria-label="Следующая карточка" disabled tabindex="-1" aria-hidden="true">
+        <span class="modal-peek-media">
+          <img id="modal-peek-next-img" alt="" decoding="async">
+          <span class="modal-peek-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18l6-6-6-6"></path>
+            </svg>
+          </span>
+        </span>
+        <span class="modal-peek-info">
+          <span class="modal-peek-meta">
+            <span class="modal-peek-code" id="modal-peek-next-code"></span>
+            <span class="modal-peek-demo" id="modal-peek-next-demo" hidden><span class="badge-demo-dot" aria-hidden="true"></span>демо</span>
+          </span>
+          <span class="modal-peek-title" id="modal-peek-next-title"></span>
+          <span class="modal-peek-niche" id="modal-peek-next-niche"></span>
+        </span>
+      </button>
     </div>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="app.js?v=0cb12024" defer></script>
+  <script src="app.js?v=054d2d09" defer></script>
 </body>
 </html>

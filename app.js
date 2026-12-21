@@ -48,7 +48,21 @@
     loadMore: $('load-more'),
     indexStatus: $('index-status'),
     cardDialog: $('card-dialog'),
+    modalStage: $('modal-stage'),
+    modalCard: $('modal-card'),
     modalBody: $('modal-body'),
+    modalPeekPrev: $('modal-peek-prev'),
+    modalPeekPrevImg: $('modal-peek-prev-img'),
+    modalPeekPrevCode: $('modal-peek-prev-code'),
+    modalPeekPrevDemo: $('modal-peek-prev-demo'),
+    modalPeekPrevTitle: $('modal-peek-prev-title'),
+    modalPeekPrevNiche: $('modal-peek-prev-niche'),
+    modalPeekNext: $('modal-peek-next'),
+    modalPeekNextImg: $('modal-peek-next-img'),
+    modalPeekNextCode: $('modal-peek-next-code'),
+    modalPeekNextDemo: $('modal-peek-next-demo'),
+    modalPeekNextTitle: $('modal-peek-next-title'),
+    modalPeekNextNiche: $('modal-peek-next-niche'),
     modalCodeBtn: $('modal-code-btn'),
     modalDomain: $('modal-domain'),
     modalPrev: $('modal-prev'),
@@ -642,9 +656,62 @@
     }).join('');
   };
 
-  const openCard = (cardId, updateHash = true) => {
+  const updatePeekCard = (side, neighbor) => {
+    const isPrev = side === 'prev';
+    const btn = isPrev ? el.modalPeekPrev : el.modalPeekNext;
+    const img = isPrev ? el.modalPeekPrevImg : el.modalPeekNextImg;
+    const code = isPrev ? el.modalPeekPrevCode : el.modalPeekNextCode;
+    const demo = isPrev ? el.modalPeekPrevDemo : el.modalPeekNextDemo;
+    const title = isPrev ? el.modalPeekPrevTitle : el.modalPeekNextTitle;
+    const niche = isPrev ? el.modalPeekPrevNiche : el.modalPeekNextNiche;
+
+    if (!neighbor) {
+      if (document.activeElement === btn) {
+        el.modalCard.focus({ preventScroll: true });
+      }
+      btn.classList.add('is-empty');
+      btn.disabled = true;
+      btn.tabIndex = -1;
+      btn.setAttribute('aria-hidden', 'true');
+      btn.dataset.targetId = '';
+      btn.setAttribute('aria-label', isPrev ? 'Предыдущая карточка' : 'Следующая карточка');
+      return;
+    }
+
+    btn.classList.remove('is-empty');
+    btn.disabled = false;
+    btn.removeAttribute('tabindex');
+    btn.removeAttribute('aria-hidden');
+    btn.dataset.targetId = neighbor.id;
+    btn.setAttribute(
+      'aria-label',
+      `${isPrev ? 'Предыдущая' : 'Следующая'} карточка: ${neighbor.t} (${neighbor.id})`
+    );
+    img.src = neighbor.im;
+    img.alt = neighbor.t;
+    code.textContent = neighbor.id;
+    demo.hidden = !safeRelUrl(neighbor.dm);
+    title.textContent = neighbor.t;
+    niche.textContent = capFirst(neighbor.ind || neighbor.g || '');
+  };
+
+  let swapTimer = null;
+  const triggerModalSwap = (direction) => {
+    el.modalBody.style.setProperty('--swap-x', direction < 0 ? '-14px' : '14px');
+    el.modalBody.classList.remove('is-swapping');
+    void el.modalBody.offsetWidth;
+    el.modalBody.classList.add('is-swapping');
+    clearTimeout(swapTimer);
+    swapTimer = setTimeout(() => {
+      el.modalBody.classList.remove('is-swapping');
+    }, 190);
+  };
+
+  const openCard = (cardId, updateHash = true, direction = 0) => {
     const card = state.cardsById.get(cardId);
     if (!card) return;
+    const wasOpen = el.cardDialog.open;
+    const prevId = state.activeCardId;
     state.activeCardId = card.id;
     state.activeModalRole = '';
     state.modalBlocksOpen = false;
@@ -652,10 +719,14 @@
     const idxInFiltered = state.filtered.findIndex((c) => c.id === card.id);
     const navList = idxInFiltered >= 0 ? state.filtered : state.cards;
     const navIdx = navList.findIndex((c) => c.id === card.id);
-    el.modalPrev.disabled = navIdx <= 0;
-    el.modalNext.disabled = navIdx < 0 || navIdx >= navList.length - 1;
-    el.modalPrev.dataset.targetId = navIdx > 0 ? navList[navIdx - 1].id : '';
-    el.modalNext.dataset.targetId = navIdx >= 0 && navIdx < navList.length - 1 ? navList[navIdx + 1].id : '';
+    const prevCard = navIdx > 0 ? navList[navIdx - 1] : null;
+    const nextCard = navIdx >= 0 && navIdx < navList.length - 1 ? navList[navIdx + 1] : null;
+    el.modalPrev.disabled = !prevCard;
+    el.modalNext.disabled = !nextCard;
+    el.modalPrev.dataset.targetId = prevCard ? prevCard.id : '';
+    el.modalNext.dataset.targetId = nextCard ? nextCard.id : '';
+    updatePeekCard('prev', prevCard);
+    updatePeekCard('next', nextCard);
 
     el.modalImg.src = card.im;
     el.modalImg.alt = card.t;
@@ -739,8 +810,16 @@
     ensureComponentsLoaded();
     renderModalBlocks(card);
 
-    if (!el.cardDialog.open) {
+    if (!wasOpen) {
       el.cardDialog.showModal();
+      el.modalCard.focus({ preventScroll: true });
+    } else if (prevId && prevId !== card.id) {
+      let dir = direction;
+      if (!dir) {
+        const prevIdx = navList.findIndex((c) => c.id === prevId);
+        dir = prevIdx >= 0 && navIdx < prevIdx ? -1 : 1;
+      }
+      triggerModalSwap(dir);
     }
     el.modalBody.scrollTop = 0;
 
@@ -847,7 +926,7 @@
       closeCardModal();
     });
     el.cardDialog.addEventListener('click', (e) => {
-      if (e.target === el.cardDialog) {
+      if (e.target === el.cardDialog || e.target === el.modalStage) {
         closeCardModal();
         return;
       }
@@ -866,10 +945,16 @@
     });
 
     el.modalPrev.addEventListener('click', () => {
-      if (el.modalPrev.dataset.targetId) openCard(el.modalPrev.dataset.targetId);
+      if (el.modalPrev.dataset.targetId) openCard(el.modalPrev.dataset.targetId, true, -1);
     });
     el.modalNext.addEventListener('click', () => {
-      if (el.modalNext.dataset.targetId) openCard(el.modalNext.dataset.targetId);
+      if (el.modalNext.dataset.targetId) openCard(el.modalNext.dataset.targetId, true, 1);
+    });
+    el.modalPeekPrev.addEventListener('click', () => {
+      if (el.modalPeekPrev.dataset.targetId) openCard(el.modalPeekPrev.dataset.targetId, true, -1);
+    });
+    el.modalPeekNext.addEventListener('click', () => {
+      if (el.modalPeekNext.dataset.targetId) openCard(el.modalPeekNext.dataset.targetId, true, 1);
     });
     el.modalBlocksToggle.addEventListener('click', () => {
       state.modalBlocksOpen = !state.modalBlocksOpen;
@@ -891,9 +976,9 @@
           el.query.focus();
         }
       } else if (el.cardDialog.open && e.key === 'ArrowLeft' && el.modalPrev.dataset.targetId) {
-        openCard(el.modalPrev.dataset.targetId);
+        openCard(el.modalPrev.dataset.targetId, true, -1);
       } else if (el.cardDialog.open && e.key === 'ArrowRight' && el.modalNext.dataset.targetId) {
-        openCard(el.modalNext.dataset.targetId);
+        openCard(el.modalNext.dataset.targetId, true, 1);
       }
     });
 

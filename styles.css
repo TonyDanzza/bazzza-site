@@ -62,9 +62,14 @@ button, select {
   display: none !important;
 }
 
+:focus,
 :focus-visible {
-  outline: 2.5px solid #445ec9;
-  outline-offset: 2px;
+  outline: none;
+}
+
+select:focus {
+  outline: none;
+  background-color: #ecece8;
 }
 
 .wrap {
@@ -666,30 +671,264 @@ a.badge-float-demo:active {
   color: var(--ink-faint);
 }
 
-/* Modal — editorial A745 style */
+/* Modal — fullscreen carousel stage with editorial A745 center card */
 .modal {
-  width: min(900px, 94vw);
-  max-width: 900px;
-  max-height: 94dvh;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 22px;
-  background: #ffffff;
+  border-radius: 0;
+  background: transparent;
   color: var(--ink);
-  box-shadow: 0 32px 90px -24px rgba(15, 16, 14, 0.36);
+  box-shadow: none;
   overflow: hidden;
   overscroll-behavior: contain;
 }
 
 .modal[open] {
-  display: flex;
-  flex-direction: column;
+  display: block;
 }
 
 .modal::backdrop {
   background: rgba(20, 21, 19, 0.42);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+}
+
+.modal-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  width: 100%;
+  height: 100%;
+  padding: 24px 0;
+}
+
+.modal-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 min(880px, calc(100vw - 32px));
+  width: min(880px, calc(100vw - 32px));
+  max-height: 92dvh;
+  border-radius: 22px;
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 32px 90px -24px rgba(15, 16, 14, 0.36);
+  overflow: hidden;
+  outline: none;
+}
+
+.modal-card:focus,
+.modal-card:focus-visible {
+  outline: none;
+}
+
+/* Peeking neighbor cards (>= 1200px) */
+.modal-peek {
+  display: none;
+  flex: 0 0 clamp(220px, 22vw, 340px);
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 0;
+  border-radius: 20px;
+  background: #ffffff;
+  color: var(--ink);
+  text-align: left;
+  box-shadow: 0 20px 56px -24px rgba(15, 16, 14, 0.28);
+  opacity: 0.52;
+  transform: scale(0.92);
+  transition: transform 0.22s ease, opacity 0.22s ease, box-shadow 0.22s ease;
+  user-select: none;
+  min-width: 0;
+}
+
+.modal-peek-prev {
+  transform-origin: right center;
+}
+
+.modal-peek-next {
+  transform-origin: left center;
+}
+
+.modal-peek.is-empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.modal-peek:not(.is-empty):hover {
+  opacity: 0.92;
+  box-shadow: 0 24px 62px -22px rgba(15, 16, 14, 0.34);
+}
+
+.modal-peek-prev:not(.is-empty):hover {
+  transform: translateX(6px) scale(0.96);
+}
+
+.modal-peek-next:not(.is-empty):hover {
+  transform: translateX(-6px) scale(0.96);
+}
+
+.modal-peek:focus {
+  outline: none;
+}
+
+.modal-peek:focus-visible {
+  outline: none;
+  opacity: 0.92;
+}
+
+.modal-peek-media {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f2f2ef;
+}
+
+.modal-peek-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.modal-peek-arrow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(20, 21, 19, 0.56);
+  color: #ffffff;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.modal-peek-arrow svg {
+  width: 17px;
+  height: 17px;
+}
+
+.modal-peek:not(.is-empty):hover .modal-peek-arrow {
+  background: rgba(20, 21, 19, 0.84);
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.modal-peek-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  width: 100%;
+}
+
+.modal-peek-prev .modal-peek-info {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.modal-peek-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 16px;
+}
+
+.modal-peek-prev .modal-peek-meta {
+  flex-direction: row-reverse;
+}
+
+.modal-peek-code {
+  font: 500 11.5px/1.2 var(--mono);
+  color: #7b7f76;
+  font-variant-numeric: tabular-nums;
+}
+
+.modal-peek-demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(20, 21, 19, 0.82);
+  color: #fcfcfa;
+  font-size: 10.5px;
+  font-weight: 560;
+  line-height: 1.25;
+}
+
+.modal-peek-title {
+  display: block;
+  max-width: 100%;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.28;
+  color: #141513;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.modal-peek-niche {
+  display: block;
+  max-width: 100%;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: #80837c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 1200px) {
+  .modal-peek {
+    display: flex;
+  }
+  .modal-nav {
+    display: none;
+  }
+}
+
+@keyframes modalSwapIn {
+  from {
+    opacity: 0.45;
+    transform: translateX(var(--swap-x, 12px));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.modal-body.is-swapping {
+  animation: modalSwapIn 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-peek,
+  .modal-peek-arrow {
+    transition: none;
+  }
+  .modal-body.is-swapping {
+    animation: none;
+  }
 }
 
 .modal-close-float {
@@ -707,7 +946,16 @@ a.badge-float-demo:active {
   color: #ffffff;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  transition: background 0.16s ease, transform 0.16s ease;
+  outline: none;
+  transition: background 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.modal-close-float:focus {
+  outline: none;
+}
+
+.modal-close-float:focus-visible {
+  outline: none;
 }
 
 .modal-close-float:hover {
@@ -1197,13 +1445,16 @@ a.badge-float-demo:active {
     margin-left: 0;
     justify-content: space-between;
   }
-  .modal {
+  .modal-stage {
+    padding: 0;
+  }
+  .modal-card {
+    flex: 1 1 100%;
     width: 100vw;
-    max-width: 100vw;
     max-height: 100dvh;
     height: 100dvh;
     border-radius: 0;
-    border: 0;
+    box-shadow: none;
   }
   .modal-close-float {
     top: 12px;
