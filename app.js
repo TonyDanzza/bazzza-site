@@ -21,6 +21,7 @@
     sort: 'curated',
     activeCardId: null,
     activeModalRole: '',
+    modalBlocksOpen: false,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -28,18 +29,17 @@
   const el = {
     brandLink: $('brand-link'),
     headerStat: $('header-stat'),
-    demoJumpBtn: $('demo-jump-btn'),
-    demoJumpLabel: $('demo-jump-label'),
     query: $('query'),
     clearQuery: $('clear-query'),
     groupFilter: $('group-filter'),
     roleFilter: $('role-filter'),
+    colorFilter: $('color-filter'),
     sortSelect: $('sort-select'),
+    allFilter: $('all-filter'),
+    allCount: $('all-count'),
     demoFilter: $('demo-filter'),
-    demoFilterLabel: $('demo-filter-label'),
-    demoDivider: $('demo-divider'),
+    demoFilterCount: $('demo-filter-count'),
     toneFilters: $('tone-filters'),
-    colorFilters: $('color-filters'),
     resultCount: $('result-count'),
     resetBtn: $('reset-btn'),
     grid: $('grid'),
@@ -50,21 +50,30 @@
     cardDialog: $('card-dialog'),
     modalBody: $('modal-body'),
     modalCodeBtn: $('modal-code-btn'),
-    modalHeadMeta: $('modal-head-meta'),
+    modalDomain: $('modal-domain'),
     modalPrev: $('modal-prev'),
     modalNext: $('modal-next'),
     modalClose: $('modal-close'),
     modalImg: $('modal-img'),
     modalTitle: $('modal-title'),
-    modalDomain: $('modal-domain'),
     modalSummary: $('modal-summary'),
+    modalTakeaways: $('modal-takeaways'),
+    modalTakeawayList: $('modal-takeaway-list'),
+    modalActions: $('modal-actions'),
     modalDemoUrl: $('modal-demo-url'),
+    modalCopyCodeBtn: $('modal-copy-code-btn'),
+    modalCopyCodeLabel: $('modal-copy-code-label'),
     modalOpenUrl: $('modal-open-url'),
     modalOpenLabel: $('modal-open-label'),
-    modalSwatches: $('modal-swatches'),
-    modalTags: $('modal-tags'),
-    modalDetails: $('modal-details'),
-    modalDetailsLabel: $('modal-details-label'),
+    modalBlocksToggle: $('modal-blocks-toggle'),
+    modalBlocksToggleLabel: $('modal-blocks-toggle-label'),
+    modalBlocksPanel: $('modal-blocks-panel'),
+    modalNiche: $('modal-niche'),
+    modalStylePalette: $('modal-style-palette'),
+    taxPatternsGroup: $('tax-patterns-group'),
+    modalPatterns: $('modal-patterns'),
+    taxAwardsGroup: $('tax-awards-group'),
+    modalAwards: $('modal-awards'),
     modalRoleTabs: $('modal-role-tabs'),
     modalBlocks: $('modal-blocks'),
     toast: $('toast'),
@@ -236,17 +245,17 @@
 
   const populateFilters = () => {
     const meta = state.meta;
-    el.headerStat.textContent =
-      `${formatNum(meta.totalSites)} ${plural(meta.totalSites, 'сайт', 'сайта', 'сайтов')} · ` +
-      `${formatNum(meta.totalBlocks)} ${plural(meta.totalBlocks, 'блок', 'блока', 'блоков')}`;
-
     const liveDemosCount = Number(meta.liveDemosCount || 0);
+    el.headerStat.textContent =
+      liveDemosCount > 0
+        ? `${formatNum(meta.totalSites)} ${plural(meta.totalSites, 'сайт', 'сайта', 'сайтов')} · ` +
+          `${formatNum(liveDemosCount)} ${plural(liveDemosCount, 'живое демо', 'живых демо', 'живых демо')}`
+        : `${formatNum(meta.totalSites)} ${plural(meta.totalSites, 'сайт', 'сайта', 'сайтов')}`;
+
+    el.allCount.textContent = formatNum(meta.totalSites);
     if (liveDemosCount > 0) {
       el.demoFilter.hidden = false;
-      el.demoDivider.hidden = false;
-      el.demoFilterLabel.textContent = `Живое демо (${formatNum(liveDemosCount)})`;
-      el.demoJumpBtn.hidden = false;
-      el.demoJumpLabel.textContent = `Живые демо · ${formatNum(liveDemosCount)}`;
+      el.demoFilterCount.textContent = formatNum(liveDemosCount);
     }
 
     const groupFrag = document.createDocumentFragment();
@@ -267,6 +276,15 @@
     }
     el.roleFilter.appendChild(roleFrag);
 
+    const colorFrag = document.createDocumentFragment();
+    for (const item of meta.colors || []) {
+      const opt = document.createElement('option');
+      opt.value = item.value;
+      opt.textContent = `${item.label} (${item.count})`;
+      colorFrag.appendChild(opt);
+    }
+    el.colorFilter.appendChild(colorFrag);
+
     const toneLabelMap = {
       'светлый': 'Светлый',
       'средний тон': 'Средний',
@@ -276,28 +294,18 @@
     for (const item of meta.tones || []) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'chip';
+      btn.className = 'filter-tab';
       btn.dataset.tone = item.value;
       btn.setAttribute('aria-pressed', 'false');
-      btn.textContent = `${toneLabelMap[item.value] || item.value}`;
-      btn.title = `${item.value} (${item.count})`;
+      const label = document.createElement('span');
+      label.textContent = toneLabelMap[item.value] || item.value;
+      const count = document.createElement('span');
+      count.className = 'tab-count';
+      count.textContent = formatNum(item.count);
+      btn.append(label, count);
       toneFrag.appendChild(btn);
     }
     el.toneFilters.appendChild(toneFrag);
-
-    const colorFrag = document.createDocumentFragment();
-    for (const item of meta.colors || []) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'color-chip';
-      btn.dataset.color = item.value;
-      btn.style.setProperty('--swatch', item.hex);
-      btn.setAttribute('aria-pressed', 'false');
-      btn.setAttribute('aria-label', `${item.label} (${item.count})`);
-      btn.title = `${item.label} (${item.count})`;
-      colorFrag.appendChild(btn);
-    }
-    el.colorFilters.appendChild(colorFrag);
   };
 
   const hasActiveFilters = () =>
@@ -341,54 +349,41 @@
   };
 
   const renderCardHtml = (card) => {
-    const dots = (card.p || []).slice(0, 5)
-      .map((hex) => `<i style="background:${esc(hex)}" title="${esc(hex)}"></i>`)
-      .join('');
     const sub = capFirst(card.ind || card.g);
-    const blocksText = `${card.bc} ${plural(card.bc, 'блок', 'блока', 'блоков')}`;
     const demoUrl = safeRelUrl(card.dm);
-    const awardBadge = card.aw && card.aw.length
-      ? `<div class="card-badges"><span class="badge-float badge-float-dark">${esc(card.aw[0])}</span></div>`
-      : '';
-    const demoBadge = demoUrl
-      ? '<div class="card-badges-left"><span class="badge-float badge-float-demo"><span class="badge-demo-dot" aria-hidden="true"></span>Живое демо</span></div>'
-      : '';
+    const badge = demoUrl
+      ? '<div class="card-badges"><span class="badge-float badge-float-demo"><span class="badge-demo-dot" aria-hidden="true"></span>демо</span></div>'
+      : (card.aw && card.aw.length
+        ? `<div class="card-badges"><span class="badge-float badge-float-dark">${esc(card.aw[0])}</span></div>`
+        : '');
 
-    const mediaAndHead = `
+    const mediaHtml = `
       <div class="card-media">
         <img src="${esc(card.im)}" width="${Number(card.w) || 800}" height="${Number(card.h) || 500}" alt="${esc(card.t)}" loading="lazy" decoding="async">
-        ${demoBadge}
-        ${awardBadge}
-      </div>
-      <div class="card-head">
-        <span class="card-title">${esc(card.t)}</span>
-        <span class="code-pill">${esc(card.id)}</span>
+        ${badge}
       </div>
     `;
 
-    const metaInner = `
-      <span class="card-sub">${esc(sub)}</span>
-      <span class="card-right">
-        <span class="dots" aria-hidden="true">${dots}</span>
-        <span class="card-blocks">${esc(blocksText)}</span>
-      </span>
-    `;
+    const metaInner = `<span class="card-sub"><span class="card-code">${esc(card.id)}</span>${esc(sub)}</span>`;
 
     if (demoUrl) {
-      const infoIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>';
+      const infoIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>';
       return `
         <article class="card card-live">
           <a class="card-trigger" href="${esc(demoUrl)}" aria-label="Открыть живое демо ${esc(card.t)} (${esc(card.id)})">
-            ${mediaAndHead}
+            ${mediaHtml}
           </a>
-          <div class="card-meta">
-            <a class="card-meta-link" href="${esc(demoUrl)}" tabindex="-1" aria-hidden="true">
-              ${metaInner}
+          <div class="card-head">
+            <a class="card-title-link" href="${esc(demoUrl)}" tabindex="-1" aria-hidden="true">
+              <span class="card-title">${esc(card.t)}</span>
             </a>
             <button type="button" class="card-info-btn" data-card-id="${esc(card.id)}" aria-label="О сайте ${esc(card.t)} (${esc(card.id)})" title="О сайте">
               ${infoIcon}
             </button>
           </div>
+          <a class="card-meta" href="${esc(demoUrl)}" tabindex="-1" aria-hidden="true">
+            ${metaInner}
+          </a>
         </article>
       `;
     }
@@ -396,7 +391,10 @@
     return `
       <article class="card">
         <button type="button" class="card-trigger" data-card-id="${esc(card.id)}" aria-label="${esc(card.t)} (${esc(card.id)})">
-          ${mediaAndHead}
+          ${mediaHtml}
+          <div class="card-head">
+            <span class="card-title">${esc(card.t)}</span>
+          </div>
           <div class="card-meta">${metaInner}</div>
         </button>
       </article>
@@ -460,29 +458,132 @@
     el.query.value = '';
     el.groupFilter.value = '';
     el.roleFilter.value = '';
+    el.colorFilter.value = '';
     el.sortSelect.value = 'curated';
     syncFacetPressed();
     applyFilters();
   };
 
   const syncFacetPressed = () => {
+    const allActive = !state.demoOnly && !state.tone;
+    el.allFilter.setAttribute('aria-pressed', allActive ? 'true' : 'false');
     el.demoFilter.setAttribute('aria-pressed', state.demoOnly ? 'true' : 'false');
-    el.demoJumpBtn.setAttribute('aria-pressed', state.demoOnly ? 'true' : 'false');
     for (const btn of el.toneFilters.querySelectorAll('[data-tone]')) {
-      btn.setAttribute('aria-pressed', btn.dataset.tone === state.tone ? 'true' : 'false');
+      btn.setAttribute('aria-pressed', !state.demoOnly && btn.dataset.tone === state.tone ? 'true' : 'false');
     }
-    for (const btn of el.colorFilters.querySelectorAll('[data-color]')) {
-      btn.setAttribute('aria-pressed', btn.dataset.color === state.color ? 'true' : 'false');
+  };
+
+  const HIGH_VALUE_ROLES = new Set([
+    'hero', 'estimate', 'demo', 'offer', 'faq', 'cta',
+    'cards', 'gallery', 'works', 'form', 'benefits', 'news', 'pricing', 'plans',
+  ]);
+  const BOILERPLATE_OBS_RE = /сохранён отдельный кадр|снимок при прокрутке|статичный кадр|крупнейшая надпись/i;
+
+  const cleanTakeawayText = (item) => {
+    let text = String(item?.t ?? '').trim();
+    const zone = String(item?.z ?? '').trim();
+    if (!text) return '';
+    if (zone && text.startsWith(`${zone} / `)) {
+      text = text.slice(zone.length + 3).trim();
     }
+    if (!text || (zone && norm(text) === norm(zone))) return '';
+    if (text.length > 96) {
+      text = `${text.slice(0, 93).replace(/\s+\S*$/, '')}…`;
+    }
+    return text;
+  };
+
+  const pickTakeaways = (items) => {
+    const scored = [];
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const text = cleanTakeawayText(item);
+      if (!text) continue;
+      const rawTitle = String(item.t || '').trim();
+      const obs = String(item.o || '').trim();
+      let score = 0;
+      if (!rawTitle.includes(' / ')) score += 5;
+      if (obs && !BOILERPLATE_OBS_RE.test(obs)) score += 3;
+      if (item.m) score += 2;
+      if (HIGH_VALUE_ROLES.has(item.r)) score += 1;
+      if (text.length >= 16 && text.length <= 72) score += 1;
+      scored.push({ text, role: item.r || '', key: norm(text), score, idx: i });
+    }
+    scored.sort((a, b) => b.score - a.score || a.idx - b.idx);
+
+    const chosen = [];
+    const seenKeys = new Set();
+    const seenRoles = new Set();
+    for (const c of scored) {
+      if (chosen.length >= 3) break;
+      if (seenKeys.has(c.key)) continue;
+      if (c.role && seenRoles.has(c.role)) continue;
+      chosen.push(c.text);
+      seenKeys.add(c.key);
+      if (c.role) seenRoles.add(c.role);
+    }
+    if (chosen.length < 3) {
+      for (const c of scored) {
+        if (chosen.length >= 3) break;
+        if (seenKeys.has(c.key)) continue;
+        chosen.push(c.text);
+        seenKeys.add(c.key);
+      }
+    }
+    return chosen;
+  };
+
+  const formatAwards = (card) => {
+    const out = [];
+    const seen = new Set();
+    const push = (raw) => {
+      const val = String(raw ?? '').trim();
+      if (!val) return;
+      const key = norm(val);
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push(val);
+    };
+    const rt = String(card.rt || '').trim();
+    if (rt && !/^bazzza\b/i.test(rt)) {
+      const cleanRt = rt
+        .replace(/\s*(?:\/\s*10|из\s*10)\s*$/i, '')
+        .replace(/\s*[·/]\s*/g, ' ')
+        .replace(/\s+Likes\b/i, ' лайков')
+        .replace(/\s+/g, ' ')
+        .trim();
+      push(cleanRt);
+    }
+    for (const aw of card.aw || []) {
+      push(aw);
+    }
+    return out;
+  };
+
+  const syncBlocksToggle = (count) => {
+    const label = count > 0 ? `Все блоки (${count})` : 'Все блоки';
+    el.modalBlocksToggleLabel.textContent = label;
+    el.modalBlocksToggle.setAttribute('aria-expanded', state.modalBlocksOpen ? 'true' : 'false');
+    el.modalBlocksPanel.hidden = !state.modalBlocksOpen;
+  };
+
+  const renderModalTakeaways = (items) => {
+    const picks = pickTakeaways(items);
+    if (picks.length === 0) {
+      el.modalTakeawayList.innerHTML = '';
+      el.modalTakeaways.hidden = true;
+      return;
+    }
+    el.modalTakeawayList.innerHTML = picks.map((line) => `<li>${esc(line)}</li>`).join('');
+    el.modalTakeaways.hidden = false;
   };
 
   const renderModalBlocks = (card) => {
     if (!card) return;
     const fallbackCount = Number(card.bc || 0);
     if (!state.components) {
-      el.modalDetailsLabel.textContent = fallbackCount > 0
-        ? `Подробный разбор и блоки (${fallbackCount})`
-        : 'Подробный разбор и блоки';
+      el.modalTakeaways.hidden = true;
+      syncBlocksToggle(fallbackCount);
       if (state.componentsFailed) {
         el.modalRoleTabs.innerHTML = '';
         el.modalBlocks.innerHTML = '<div class="blocks-empty">Не удалось загрузить описания блоков. <button type="button" class="chip" id="retry-blocks-btn">Повторить</button></div>';
@@ -502,7 +603,9 @@
     }
 
     const items = state.components[card.id] || [];
-    el.modalDetailsLabel.textContent = `Подробный разбор и блоки (${items.length})`;
+    renderModalTakeaways(items);
+    syncBlocksToggle(items.length);
+    el.modalBlocksToggle.hidden = items.length === 0;
     const roleCounts = new Map();
     const roleNames = new Map();
     for (const item of items) {
@@ -563,6 +666,7 @@
     if (!card) return;
     state.activeCardId = card.id;
     state.activeModalRole = '';
+    state.modalBlocksOpen = false;
 
     const idxInFiltered = state.filtered.findIndex((c) => c.id === card.id);
     const navList = idxInFiltered >= 0 ? state.filtered : state.cards;
@@ -572,25 +676,20 @@
     el.modalPrev.dataset.targetId = navIdx > 0 ? navList[navIdx - 1].id : '';
     el.modalNext.dataset.targetId = navIdx >= 0 && navIdx < navList.length - 1 ? navList[navIdx + 1].id : '';
 
-    el.modalCodeBtn.textContent = card.id;
-    el.modalCodeBtn.dataset.copyValue = card.id;
-    const headParts = [capFirst(card.ind || card.g)];
-    if (card.aw && card.aw.length) {
-      headParts.push(card.aw[0]);
-    } else if (card.ty) {
-      headParts.push(capFirst(card.ty));
-    }
-    const cleanHeadParts = headParts.filter(Boolean);
-    el.modalHeadMeta.textContent = cleanHeadParts.length ? ` · ${cleanHeadParts.join(' · ')}` : '';
-
     el.modalImg.src = card.im;
     el.modalImg.alt = card.t;
 
-    el.modalTitle.textContent = card.t;
+    el.modalCodeBtn.textContent = card.id;
+    el.modalCodeBtn.dataset.copyValue = card.id;
     el.modalDomain.textContent = card.d || '';
     el.modalDomain.hidden = !card.d;
+
+    el.modalTitle.textContent = card.t;
     el.modalSummary.textContent = card.sum || '';
     el.modalSummary.hidden = !card.sum;
+
+    el.modalCopyCodeBtn.dataset.copyValue = card.id;
+    el.modalCopyCodeLabel.textContent = `Скопировать код ${card.id}`;
 
     const demoUrl = safeRelUrl(card.dm);
     const href = safeHref(card.u);
@@ -598,13 +697,15 @@
     if (demoUrl) {
       el.modalDemoUrl.href = demoUrl;
       el.modalDemoUrl.hidden = false;
-      el.modalOpenUrl.className = 'pill-btn pill-btn-ghost';
-      el.modalOpenLabel.textContent = 'Оригинал';
+      el.modalOpenUrl.className = 'pill-btn pill-btn-soft';
+      el.modalOpenLabel.textContent = 'Открыть сайт';
+      el.modalActions.append(el.modalDemoUrl, el.modalCopyCodeBtn, el.modalOpenUrl, el.modalBlocksToggle);
     } else {
       el.modalDemoUrl.href = '#';
       el.modalDemoUrl.hidden = true;
       el.modalOpenUrl.className = 'pill-btn pill-btn-dark';
       el.modalOpenLabel.textContent = 'Открыть сайт';
+      el.modalActions.append(el.modalOpenUrl, el.modalCopyCodeBtn, el.modalDemoUrl, el.modalBlocksToggle);
     }
 
     if (href) {
@@ -615,8 +716,13 @@
       el.modalOpenUrl.hidden = true;
     }
 
+    // Right column taxonomy
+    const nicheLabel = capFirst(card.ind || card.g || '');
+    el.modalNiche.innerHTML = nicheLabel ? `<span class="tax-pill">${esc(nicheLabel)}</span>` : '';
+
+    const toneLabel = capFirst(card.tn || 'средний тон');
     const palette = (card.p || []).slice(0, 5);
-    el.modalSwatches.innerHTML = palette
+    const swatchHtml = palette
       .map((hex) => `
           <button type="button" class="swatch" data-copy-value="${esc(hex)}"
                   title="Скопировать ${esc(hex)}" aria-label="Скопировать цвет ${esc(hex)}">
@@ -624,19 +730,29 @@
             <span class="swatch-hex">${esc(hex)}</span>
           </button>
         `).join('');
+    el.modalStylePalette.innerHTML = `<span class="tax-pill">${esc(toneLabel)}</span>${swatchHtml}`;
 
-    const tags = [];
-    if (card.rt) {
-      tags.push(card.rt);
-    } else if (card.sr && card.sr.length) {
-      tags.push(card.sr[0]);
+    const roleLabels = state.meta?.roleLabels || {};
+    const patterns = [];
+    const seenPatterns = new Set();
+    for (const slug of card.rl || []) {
+      const label = roleLabels[slug];
+      if (!label) continue;
+      const key = norm(label);
+      if (seenPatterns.has(key)) continue;
+      seenPatterns.add(key);
+      patterns.push(label);
+      if (patterns.length >= 6) break;
     }
-    const cleanFonts = (card.fn || []).filter((f) => String(f || '').trim().length >= 3).slice(0, 2);
-    tags.push(...cleanFonts);
-    el.modalTags.innerHTML = tags.map((t) => `<span class="meta-tag">${esc(t)}</span>`).join('');
-    el.modalTags.hidden = tags.length === 0;
+    el.modalPatterns.innerHTML = patterns.map((p) => `<span class="tax-pill">${esc(p)}</span>`).join('');
+    el.taxPatternsGroup.hidden = patterns.length === 0;
 
-    el.modalDetails.open = false;
+    const awards = formatAwards(card);
+    el.modalAwards.innerHTML = awards.map((a) => `<span class="tax-pill">${esc(a)}</span>`).join('');
+    el.taxAwardsGroup.hidden = awards.length === 0;
+
+    el.modalBlocksToggle.hidden = Number(card.bc || 0) === 0;
+    syncBlocksToggle(Number(card.bc || 0));
     ensureComponentsLoaded();
     renderModalBlocks(card);
 
@@ -667,17 +783,19 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
-    const toggleDemoFilter = (scrollToGrid = false) => {
-      state.demoOnly = !state.demoOnly;
+    el.allFilter.addEventListener('click', () => {
+      state.demoOnly = false;
+      state.tone = '';
       syncFacetPressed();
       applyFilters();
-      if (scrollToGrid && state.demoOnly) {
-        el.demoFilter.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-    };
+    });
 
-    el.demoFilter.addEventListener('click', () => toggleDemoFilter(false));
-    el.demoJumpBtn.addEventListener('click', () => toggleDemoFilter(true));
+    el.demoFilter.addEventListener('click', () => {
+      state.demoOnly = !state.demoOnly;
+      if (state.demoOnly) state.tone = '';
+      syncFacetPressed();
+      applyFilters();
+    });
 
     let searchTimer = null;
     el.query.addEventListener('input', () => {
@@ -706,6 +824,11 @@
       applyFilters();
     });
 
+    el.colorFilter.addEventListener('change', () => {
+      state.color = el.colorFilter.value;
+      applyFilters();
+    });
+
     el.sortSelect.addEventListener('change', () => {
       state.sort = el.sortSelect.value;
       applyFilters();
@@ -715,16 +838,8 @@
       const btn = e.target.closest('[data-tone]');
       if (!btn) return;
       const next = btn.dataset.tone;
-      state.tone = next === state.tone ? '' : next;
-      syncFacetPressed();
-      applyFilters();
-    });
-
-    el.colorFilters.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-color]');
-      if (!btn) return;
-      const next = btn.dataset.color;
-      state.color = next === state.color ? '' : next;
+      state.tone = !state.demoOnly && next === state.tone ? '' : next;
+      state.demoOnly = false;
       syncFacetPressed();
       applyFilters();
     });
@@ -772,6 +887,17 @@
     });
     el.modalNext.addEventListener('click', () => {
       if (el.modalNext.dataset.targetId) openCard(el.modalNext.dataset.targetId);
+    });
+    el.modalBlocksToggle.addEventListener('click', () => {
+      state.modalBlocksOpen = !state.modalBlocksOpen;
+      el.modalBlocksPanel.hidden = !state.modalBlocksOpen;
+      el.modalBlocksToggle.setAttribute('aria-expanded', state.modalBlocksOpen ? 'true' : 'false');
+      if (state.modalBlocksOpen) {
+        ensureComponentsLoaded();
+        requestAnimationFrame(() => {
+          el.modalBlocksPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      }
     });
 
     document.addEventListener('keydown', (e) => {
