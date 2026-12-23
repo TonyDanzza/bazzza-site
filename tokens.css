@@ -1,0 +1,37 @@
+/* BAZZZA Design System Tokens — single source of truth for showcase & demo inspector */
+:root {
+  /* Surfaces & borders */
+  --ink: #0b0b0d;
+  --surface: #121215;
+  --elevated: #1a1a1f;
+  --window: #1c1c21;
+  --edge: #26262d;
+  --line: rgba(255, 255, 255, .08);
+  --line-strong: rgba(255, 255, 255, .14);
+  --glass: rgba(18, 18, 21, .88);
+  --glass-heavy: rgba(18, 18, 21, .95);
+
+  /* Ink & accents */
+  --paper: #f3efe6;
+  --muted: #9b978f;
+  --faint: #86827b;
+  --accent: #ff4a1c;
+  --accent-soft: rgba(255, 74, 28, .14);
+  --on-accent: #0b0b0d;
+  --aha: #ffd23f;
+  --live: #3ddc97;
+
+  /* Typography */
+  --display: 'Cormorant Garamond', Georgia, serif;
+  --sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Layout, radii & motion */
+  --gutter: clamp(20px, 3.8vw, 64px);
+  --r-pill: 999px;
+  --r-card: 16px;
+  --r-panel: 18px;
+  --r-box: 12px;
+  --shadow-float: 0 20px 56px rgba(0, 0, 0, .52), 0 4px 14px rgba(0, 0, 0, .28);
+  --ease: cubic-bezier(.22, .75, .22, 1);
+}

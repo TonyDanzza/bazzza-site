@@ -3,248 +3,161 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BAZZZA — Онлайн-библиотека сайтов и UI-приёмов</title>
-  <meta name="description" content="Поиск сайтов по нише, UI-паттернам и компонентам. Живые интерактивные демо с разбором элементов и копированием промптов прямо в браузере.">
+  <title>BAZZZA — Онлайн-библиотека сайтов и приёмов дизайна</title>
+  <meta name="description" content="Поиск сайтов по нише, приёмам и компонентам. Живые интерактивные демо с разбором элементов и копированием промптов прямо в браузере.">
   <link rel="canonical" href="https://bazzza.art/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://bazzza.art/">
-  <meta property="og:title" content="BAZZZA — Онлайн-библиотека сайтов и UI-приёмов">
+  <meta property="og:title" content="BAZZZA — Онлайн-библиотека сайтов и приёмов дизайна">
   <meta property="og:description" content="511 сайтов, 5 973 проверенных блока и живые интерактивные демо с разбором элементов прямо на bazzza.art.">
-  <meta name="color-scheme" content="light">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23191a18'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23d5fa63'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=01299c4b">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0b0d'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ff4a1c'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="fonts.css?v=dbb6a934">
+  <link rel="stylesheet" href="tokens.css?v=1a12c787">
+  <link rel="stylesheet" href="styles.css?v=111a8d27">
 </head>
-<body data-meta-url="data/meta.json?v=3ac09268"
-      data-catalog-url="data/catalog.json?v=600645b7"
-      data-components-url="data/components.json?v=c6460565">
+<body data-meta-url="data/meta.json?v=9c14b65a"
+      data-catalog-url="data/catalog.json?v=6923006a"
+      data-components-url="data/components.json?v=bb7c59f2">
 
-  <header class="topbar">
-    <div class="wrap topbar-inner">
-      <a class="brand" href="./" id="brand-link" aria-label="BAZZZA — сбросить фильтры">BAZZZA</a>
-      <span class="topbar-stat" id="header-stat">Загрузка каталога…</span>
+  <svg class="symbols" aria-hidden="true" width="0" height="0">
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-4m4-5c1-2 2-3 4-3h3m-3-3 3 3-3 3"/></symbol>
+    <symbol id="palette" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 1 9-9c0 5-7 1-7 5 0 2 2 4-2 4Z"/><path stroke-width="2.8" d="M7 13h0m1-5h0m5-1h0m4 3h0"/></symbol>
+    <symbol id="filter-hex" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+    <symbol id="copy-ico" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  </svg>
+  <header id="topbar">
+    <div class="wrap bar">
+      <a href="./" id="brand-link" data-cursor="Домой" aria-label="BAZZZA, сбросить фильтры">
+        <svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8"/><path fill="var(--ink)" d="M7 6h10a4.5 4.5 0 0 1 0 9H7Zm0 10h11a4 4 0 0 1 0 8H7Z"/></svg>BAZZZA
+      </a>
+      <span class="mono" id="header-stat">Загрузка каталога…</span>
+      <div class="tools">
+        <button class="pill" id="open-cmd-search" aria-haspopup="dialog" aria-keyshortcuts="Meta+k Control+k /"><svg><use href="#search"/></svg>Поиск <kbd>⌘K</kbd></button>
+        <button class="pill" id="random-site-btn" aria-label="Случайный сайт"><svg><use href="#shuffle"/></svg><span>Случайный</span></button>
+      </div>
     </div>
   </header>
-
-  <main class="wrap main">
-    <section class="hero-compact" aria-labelledby="page-title">
-      <p class="hero-kicker">База</p>
-      <h1 id="page-title">Библиотека сайтов</h1>
-      <p class="hero-sub">Наградные сайты с живыми демо и разбором элементов. Откройте сайт прямо здесь и скопируйте промпт.</p>
-    </section>
-
-    <section class="toolbar" aria-label="Поиск и фильтры">
-      <div class="toolbar-tabs-row">
-        <div class="filter-tabs" role="group" aria-label="Фильтр по типу и светлоте">
-          <button class="filter-tab" id="all-filter" type="button" aria-pressed="true">
-            <span>Все</span>
-            <span class="tab-count" id="all-count"></span>
-          </button>
-
-          <button class="filter-tab filter-tab-demo" id="demo-filter" type="button" aria-pressed="false" hidden>
-            <span class="tab-demo-dot" aria-hidden="true"></span>
-            <span>Живые демо</span>
-            <span class="tab-count" id="demo-filter-count"></span>
-          </button>
-
-          <div class="tone-tabs" id="tone-filters" role="group" aria-label="Светлота палитры"></div>
+  <main class="wrap">
+    <div class="hero">
+      <div><p class="mono">Библиотека сайтов</p><h1>Каталог<span class="accent-dot">.</span></h1></div>
+      <p>Наградные сайты с живыми демо и разбором элементов — откройте любой и скопируйте промпт.</p>
+    </div>
+    <section class="controls" aria-label="Поиск и фильтры">
+      <div class="filters">
+        <div class="query-box">
+          <svg><use href="#search"/></svg>
+          <input type="search" id="query" aria-label="Поиск по каталогу" placeholder="Найти сайт, блок, приём или код B003…" autocomplete="off">
+          <kbd class="query-kbd" aria-hidden="true">/</kbd>
+          <button id="clear-query" hidden aria-label="Очистить запрос">×</button>
         </div>
-
-        <div class="toolbar-tabs-right">
-          <span class="result-count" id="result-count"></span>
-          <button class="reset-btn" id="reset-btn" type="button" hidden>Сбросить</button>
+        <div class="filters-secondary">
+          <div class="dropdown" id="role-dropdown">
+            <button class="dropdown-trigger" id="role-filter" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="role-menu" data-value="">
+              <span class="dropdown-label">Любой блок</span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-wide" id="role-menu" role="listbox" aria-label="Тип блока" hidden></div>
+          </div>
+          <div class="dropdown" id="tone-dropdown">
+            <button class="dropdown-trigger" id="tone-filter" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="tone-menu" data-value="">
+              <span class="dropdown-label">Любой тон</span>
+            </button>
+            <div class="dropdown-menu" id="tone-menu" role="listbox" aria-label="Тон сайта" hidden></div>
+          </div>
+          <div id="color-swatches" role="group" aria-label="Цвет"><svg><use href="#palette"/></svg></div>
+          <div id="sort-segmented" role="group" aria-label="Сортировка">
+            <button data-sort="curated">Подборка</button>
+            <button data-sort="blocks" title="По числу блоков">Блоки</button>
+            <button data-sort="id" title="По коду сайта">Код</button>
+          </div>
         </div>
       </div>
-
-      <div class="search-row">
-        <div class="search-box">
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7"></circle>
-            <path d="M20 20l-3.8-3.8"></path>
-          </svg>
-          <input id="query" type="search" autocomplete="off" spellcheck="false"
-                 placeholder="Поиск: ниша, приём, название или код"
-                 aria-label="Поиск по каталогу">
-          <kbd class="search-kbd" aria-hidden="true">/</kbd>
-          <button id="clear-query" class="clear-btn" type="button" aria-label="Очистить поиск" hidden>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18"></path>
-            </svg>
-          </button>
+      <div class="cat-wrap">
+        <div id="categories" role="group" aria-label="Категории">
+          <button id="all-filter" class="pill">Все <small id="all-count"></small></button>
+          <button id="demo-filter" class="pill"><i class="live"></i>Живые демо <small id="demo-filter-count"></small></button>
         </div>
-
-        <select id="group-filter" class="control-select" aria-label="Ниша">
-          <option value="">Любая ниша</option>
-        </select>
-
-        <select id="role-filter" class="control-select" aria-label="Тип блока">
-          <option value="">Любой блок</option>
-        </select>
-
-        <select id="color-filter" class="control-select" aria-label="Цвет палитры">
-          <option value="">Любой цвет</option>
-        </select>
-
-        <select id="sort-select" class="control-select control-select-narrow" aria-label="Сортировка">
-          <option value="curated">Подборка</option>
-          <option value="blocks">Больше блоков</option>
-          <option value="id">По коду</option>
-          <option value="title">По названию</option>
-        </select>
+        <button id="cat-scroll-next" class="cat-arrow" type="button" aria-label="Показать остальные категории" hidden>›</button>
+      </div>
+      <div class="status">
+        <span class="mono" id="result-count" role="status"></span>
+        <button id="block-mode-chip" class="chip" hidden></button>
+        <button id="hex-filter-chip" class="chip" hidden></button>
+        <span id="index-status" role="status"></span>
+        <button id="reset-btn" hidden>Сбросить</button>
       </div>
     </section>
-
-    <section aria-label="Карточки сайтов">
-      <div id="grid" class="grid" aria-live="polite"></div>
-      <div id="empty" class="empty" hidden>
-        <h2>Ничего не нашлось</h2>
-        <p>Попробуйте другое слово, уберите часть фильтров или введите код карточки, например <code>B003</code>.</p>
-        <button class="btn btn-dark" type="button" id="empty-reset">Сбросить фильтры</button>
-      </div>
-      <div class="load-more-wrap">
-        <button id="load-more" class="btn btn-outline" type="button" hidden>Показать ещё</button>
-      </div>
-    </section>
+    <section id="grid" aria-label="Сайты"></section>
+    <section id="empty" hidden><h2>Ничего не найдено</h2><p>Попробуйте другой запрос или снимите фильтры.</p><button id="empty-reset" class="pill">Сбросить</button></section>
+    <button id="load-more" class="pill" hidden>Показать ещё</button>
   </main>
 
-  <footer class="wrap footer">
-    <p>BAZZZA — визуальный каталог референсов и интерфейсных решений. Оригиналы открываются по прямой ссылке.</p>
-    <p class="footer-note" id="index-status"></p>
-  </footer>
-
-  <dialog id="card-dialog" class="modal" aria-labelledby="modal-title">
-    <div class="modal-stage" id="modal-stage">
-      <button class="modal-peek modal-peek-prev is-empty" id="modal-peek-prev" type="button" aria-label="Предыдущая карточка" disabled tabindex="-1" aria-hidden="true">
-        <span class="modal-peek-media">
-          <img id="modal-peek-prev-img" alt="" decoding="async">
-          <span class="modal-peek-arrow" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M15 18l-6-6 6-6"></path>
-            </svg>
-          </span>
-        </span>
-        <span class="modal-peek-info">
-          <span class="modal-peek-meta">
-            <span class="modal-peek-code" id="modal-peek-prev-code"></span>
-            <span class="modal-peek-demo" id="modal-peek-prev-demo" hidden><span class="badge-demo-dot" aria-hidden="true"></span>демо</span>
-          </span>
-          <span class="modal-peek-title" id="modal-peek-prev-title"></span>
-          <span class="modal-peek-niche" id="modal-peek-prev-niche"></span>
-        </span>
-      </button>
-
-      <div class="modal-card" id="modal-card" tabindex="-1" autofocus>
-        <button class="modal-close-float" id="modal-close" type="button" aria-label="Закрыть" title="Закрыть (Esc)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18"></path>
-          </svg>
-        </button>
-
-        <div class="modal-body" id="modal-body">
-          <div class="modal-media">
-            <img id="modal-img" alt="">
-            <button class="modal-nav modal-nav-prev" id="modal-prev" type="button" aria-label="Предыдущая карточка" title="Предыдущая (←)">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M15 18l-6-6 6-6"></path>
-              </svg>
-            </button>
-            <button class="modal-nav modal-nav-next" id="modal-next" type="button" aria-label="Следующая карточка" title="Следующая (→)">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M9 18l6-6-6-6"></path>
-              </svg>
-            </button>
-          </div>
-
-          <div class="modal-editorial">
-            <div class="modal-main-col">
-              <div class="modal-code-row">
-                <button class="modal-code-btn" id="modal-code-btn" type="button" title="Скопировать код карточки"></button>
-                <span class="modal-domain" id="modal-domain"></span>
-              </div>
-              <h2 class="modal-title" id="modal-title"></h2>
-              <p class="modal-summary" id="modal-summary"></p>
-
-              <div class="modal-takeaways" id="modal-takeaways" hidden>
-                <p class="modal-micro-label">Что брать</p>
-                <ul class="takeaway-list" id="modal-takeaway-list"></ul>
-              </div>
-
-              <div class="modal-actions" id="modal-actions">
-                <a id="modal-demo-url" class="pill-btn pill-btn-dark" href="#" hidden>
-                  <span>Открыть живое демо</span>
-                </a>
-                <button id="modal-copy-code-btn" class="pill-btn pill-btn-soft" type="button">
-                  <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="9" y="9" width="11" height="11" rx="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                  </svg>
-                  <span id="modal-copy-code-label">Скопировать код</span>
-                </button>
-                <a id="modal-open-url" class="pill-btn pill-btn-soft" href="#" target="_blank" rel="noopener noreferrer">
-                  <span id="modal-open-label">Открыть сайт</span>
-                </a>
-                <button id="modal-blocks-toggle" class="pill-btn pill-btn-soft" type="button" aria-expanded="false" aria-controls="modal-blocks-panel">
-                  <span id="modal-blocks-toggle-label">Все блоки</span>
-                  <svg class="toggle-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="m6 9 6 6 6-6"></path>
-                  </svg>
-                </button>
-              </div>
-              <p class="modal-demo-hint" id="modal-demo-hint" hidden>Откроется живой сайт: кликните по любому элементу, чтобы скопировать промпт</p>
-            </div>
-
-            <aside class="modal-tax-col" aria-label="Свойства сайта">
-              <div class="tax-group" id="tax-niche-group">
-                <p class="modal-micro-label">Ниша</p>
-                <div class="tax-pills" id="modal-niche"></div>
-              </div>
-
-              <div class="tax-group" id="tax-style-group">
-                <p class="modal-micro-label">Стиль и палитра</p>
-                <div class="tax-pills" id="modal-style-palette"></div>
-              </div>
-
-              <div class="tax-group" id="tax-patterns-group" hidden>
-                <p class="modal-micro-label">Приёмы</p>
-                <div class="tax-pills" id="modal-patterns"></div>
-              </div>
-
-              <div class="tax-group" id="tax-awards-group" hidden>
-                <p class="modal-micro-label">Награды</p>
-                <div class="tax-pills" id="modal-awards"></div>
-              </div>
-            </aside>
-          </div>
-
-          <section class="modal-blocks-panel" id="modal-blocks-panel" hidden>
-            <div class="role-tabs" id="modal-role-tabs" role="group" aria-label="Фильтр блоков карточки"></div>
-            <div class="blocks-list" id="modal-blocks"></div>
-          </section>
-        </div>
+  <dialog id="cmd-dialog" aria-label="Поиск по каталогу">
+    <div class="command">
+      <div class="query-box"><svg><use href="#search"/></svg>
+        <input id="cmd-query" type="search" aria-label="Поиск сайтов и блоков" placeholder="Найти сайт, нишу или блок…" autocomplete="off" autofocus role="combobox" aria-controls="cmd-results" aria-expanded="false" aria-autocomplete="list">
+        <button id="cmd-close" aria-label="Закрыть поиск"><kbd>Esc</kbd></button>
       </div>
-
-      <button class="modal-peek modal-peek-next is-empty" id="modal-peek-next" type="button" aria-label="Следующая карточка" disabled tabindex="-1" aria-hidden="true">
-        <span class="modal-peek-media">
-          <img id="modal-peek-next-img" alt="" decoding="async">
-          <span class="modal-peek-arrow" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 18l6-6-6-6"></path>
-            </svg>
-          </span>
-        </span>
-        <span class="modal-peek-info">
-          <span class="modal-peek-meta">
-            <span class="modal-peek-code" id="modal-peek-next-code"></span>
-            <span class="modal-peek-demo" id="modal-peek-next-demo" hidden><span class="badge-demo-dot" aria-hidden="true"></span>демо</span>
-          </span>
-          <span class="modal-peek-title" id="modal-peek-next-title"></span>
-          <span class="modal-peek-niche" id="modal-peek-next-niche"></span>
-        </span>
-      </button>
+      <div id="cmd-start"><h3>Быстрый переход</h3><div id="quick-links" class="chips"></div></div>
+      <div id="cmd-results" role="listbox" aria-label="Совпадения"></div>
+      <p id="cmd-status" role="status"></p>
+      <div class="cmd-foot">
+        <span class="cmd-keys mono"><kbd>↑↓</kbd> выбор <kbd>↵</kbd> открыть</span>
+        <button id="cmd-all" hidden></button>
+      </div>
     </div>
   </dialog>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-
-  <script src="app.js?v=054d2d09" defer></script>
+  <dialog id="card-dialog" aria-labelledby="modal-title" tabindex="-1">
+    <div class="modal-bar"><div class="detail-wrap bar">
+      <button id="modal-back">← &nbsp;К каталогу</button>
+      <div class="modal-stepper">
+        <button id="modal-top-prev" type="button" aria-label="Предыдущий сайт">‹</button>
+        <span id="modal-counter" class="mono"></span>
+        <button id="modal-top-next" type="button" aria-label="Следующий сайт">›</button>
+      </div>
+      <button class="pill" id="modal-close" aria-label="Закрыть" data-cursor="Закрыть">×</button>
+    </div></div>
+    <div class="detail-wrap">
+      <div class="detail">
+        <div class="preview">
+          <div class="art"><div id="modal-ambient-glow"></div><img id="modal-img" alt=""></div>
+          <div id="modal-view-switch" role="group" aria-label="Превью сайта" hidden>
+            <button type="button" id="modal-view-block" aria-controls="modal-img"></button>
+            <button type="button" id="modal-view-hero" aria-controls="modal-img">Главный экран</button>
+          </div>
+          <p id="modal-demo-hint">Откроется живой сайт. Кликните по любому элементу, чтобы скопировать промпт.</p>
+        </div>
+        <div class="info">
+          <div class="crumbs mono"><span id="modal-group"></span><span id="modal-domain"></span></div>
+          <h2 id="modal-title"></h2>
+          <p id="modal-summary"></p>
+          <div class="chips" id="modal-actions">
+            <a class="pill primary" id="modal-demo-url" data-cursor="Демо">Открыть живое демо →</a>
+            <a class="pill" id="modal-open-url" target="_blank" rel="noopener noreferrer" data-cursor="Сайт ↗">Открыть сайт ↗</a>
+            <button class="pill" id="modal-copy-code-btn" data-cursor="Взять"><svg><use href="#copy-ico"/></svg><span id="modal-copy-code-label"></span></button>
+          </div>
+          <section id="modal-takeaways" hidden><h3>Что брать</h3><ol id="modal-takeaway-list"></ol></section>
+          <section><h3>Палитра</h3><div id="modal-palette" class="chips"></div></section>
+          <section>
+            <h3>Приёмы и блоки</h3><div class="chips" id="modal-patterns"></div>
+            <button id="modal-blocks-toggle" aria-controls="modal-blocks-panel" aria-expanded="false"><span id="modal-blocks-toggle-label"></span></button>
+            <div id="modal-blocks-panel" hidden><div id="modal-role-tabs" class="chips"></div><div id="modal-blocks"></div></div>
+          </section>
+          <dl><div><dt>Ниша</dt><dd id="modal-niche"></dd></div><div><dt>Тон</dt><dd id="modal-tone"></dd></div><div><dt id="modal-third-dt">Награды</dt><dd id="modal-awards"></dd></div></dl>
+        </div>
+      </div>
+      <nav class="neighbors" aria-label="Навигация по сайтам">
+        <button id="modal-prev"><span class="mono">← Предыдущий</span><strong></strong></button>
+        <button class="pill" id="modal-random"><svg><use href="#shuffle"/></svg>Случайный сайт</button>
+        <button id="modal-next"><span class="mono">Следующий →</span><strong></strong></button>
+      </nav>
+      <p class="key-hint">Используйте стрелки ← → на клавиатуре. Esc закрывает карточку.</p>
+    </div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <div id="cursor" aria-hidden="true"><span id="cursor-ring"></span><span id="cursor-dot"></span></div>
+  <script src="app.js?v=fa41e667" defer></script>
 </body>
 </html>

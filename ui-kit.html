@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BAZZZA — UI Kit</title>
+  <meta name="color-scheme" content="dark">
+  <link rel="stylesheet" href="fonts.css?v=dbb6a934">
+  <link rel="stylesheet" href="tokens.css?v=1a12c787">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--ink);color:var(--paper);font:400 14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+    .wrap{max-width:1360px;margin:0 auto;padding:48px var(--gutter) 96px}
+    .kicker{font:500 11px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
+    h1{font:400 clamp(44px,5vw,72px)/.95 var(--display);letter-spacing:-.025em;margin:0 0 12px}
+    h1 span{color:var(--accent)}
+    .lead{color:var(--muted);max-width:560px;margin:0 0 48px}
+    section{padding:36px 0;border-top:1px solid var(--line)}
+    h2{font:500 11px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin:0 0 22px}
+    .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}
+    .sw{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;text-align:left;padding:0;color:inherit;font:inherit;transition:border-color .18s}
+    .sw:hover{border-color:var(--line-strong)}
+    .sw-color{height:76px;border-bottom:1px solid var(--line)}
+    .sw-body{padding:11px 13px}
+    .sw-name{font:500 12px/1.3 var(--mono);color:var(--paper)}
+    .sw-hex{font:400 11px/1.4 var(--mono);color:var(--faint);margin-top:2px}
+    .type-row{display:grid;grid-template-columns:220px 1fr;gap:24px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
+    .type-meta{font:400 11px/1.5 var(--mono);color:var(--faint)}
+    .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+    .pill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:var(--r-pill);
+      border:1px solid var(--edge);background:transparent;color:var(--paper);font:500 13px/1 var(--sans);cursor:pointer}
+    .pill.primary{background:var(--paper);color:var(--ink);border-color:transparent}
+    .pill.accent{background:var(--accent);color:var(--on-accent);border-color:transparent;font-weight:600}
+    .pill.demo{height:24px;padding:0 10px;font:500 10.5px/1 var(--mono);letter-spacing:.05em;text-transform:uppercase;
+      background:rgba(61,220,151,.08);border-color:rgba(61,220,151,.28);color:#bff5dd}
+    .dot-live{width:7px;height:7px;border-radius:50%;background:var(--live)}
+    .hex{display:inline-flex;align-items:center;height:38px;border-radius:var(--r-pill);background:var(--elevated);border:1px solid var(--line);overflow:hidden}
+    .hex span{display:inline-flex;align-items:center;gap:8px;padding:0 12px;font:400 12px/1 var(--mono)}
+    .hex i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.26)}
+    .hex em{font-style:normal;padding:0 11px;border-left:1px solid var(--line);color:var(--muted);font-size:12px}
+    .demo-stage{display:grid;grid-template-columns:1fr 340px;gap:28px;align-items:start}
+    .frame-demo{position:relative;height:280px;border-radius:18px;background:linear-gradient(135deg,#e8e4dc 0%,#e8e4dc 50%,#141518 50%,#141518 100%);
+      display:grid;place-items:center;overflow:hidden;border:1px solid var(--line)}
+    .sel-box{width:220px;height:110px;outline:2px solid var(--accent);box-shadow:0 0 0 2px rgba(11,11,13,.75);
+      background:rgba(255,74,28,.08);display:grid;place-items:center;position:relative}
+    .sel-badge{position:absolute;top:-30px;left:0;background:var(--surface);border:1px solid var(--line-strong);
+      border-left:2px solid var(--accent);color:var(--paper);font:500 11px/1 var(--mono);padding:5px 8px;border-radius:7px}
+    .dock{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;
+      padding:5px;border-radius:var(--r-pill);background:var(--glass);backdrop-filter:blur(22px);
+      border:1px solid var(--line-strong);box-shadow:var(--shadow-float);font-size:13px}
+    .dock span{padding:8px 13px;border-radius:var(--r-pill);color:var(--paper);white-space:nowrap}
+    .dock .active{background:var(--accent);color:var(--on-accent);font-weight:600}
+    .panel-mock{background:var(--glass-heavy);border:1px solid var(--line-strong);border-radius:var(--r-panel);
+      box-shadow:var(--shadow-float);overflow:hidden}
+    .pm-head{padding:15px 16px;border-bottom:1px solid var(--line)}
+    .pm-title{font-size:15px;font-weight:500}
+    .pm-meta{font:400 11px/1.3 var(--mono);color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:6px}
+    .pm-meta i{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}
+    .pm-layers{padding:10px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+    .pm-row{display:flex;justify-content:space-between;align-items:center;height:30px;padding:0 10px;border-radius:8px;font-size:12.5px;color:#d0ccc4}
+    .pm-row.on{background:var(--accent-soft);color:var(--paper);font-weight:500}
+    .pm-row small{font:400 10px var(--mono);color:var(--faint)}
+    .pm-row.on small{color:#ff8463;background:rgba(255,74,28,.16);padding:2px 6px;border-radius:5px}
+    .pm-caps{padding:11px 14px;display:flex;flex-wrap:wrap;gap:5px;border-bottom:1px solid var(--line)}
+    .pm-cap{font:400 10.5px var(--mono);color:var(--muted);background:var(--elevated);border:1px solid var(--line);padding:3px 8px;border-radius:7px}
+    .pm-cap.on{color:var(--paper);border-color:rgba(255,74,28,.28);background:rgba(255,74,28,.09)}
+    .pm-foot{padding:12px 14px}
+    .pm-cta{width:100%;height:40px;border:0;border-radius:var(--r-pill);background:var(--paper);color:var(--ink);font:500 13px var(--sans)}
+    #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--paper);color:var(--ink);
+      padding:10px 18px;border-radius:var(--r-pill);font-size:13px;font-weight:500;display:none}
+    @media(max-width:860px){.demo-stage,.type-row{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="kicker">BAZZZA Design System · web/src/tokens.css</p>
+    <h1>UI Kit<span>.</span></h1>
+    <p class="lead">Единый набор токенов, шрифтов и компонентов для главной витрины, карточки сайта, поиска ⌘K и инспектора живых демо. Клик по цвету копирует переменную.</p>
+
+    <section>
+      <h2>Палитра и поверхности</h2>
+      <div class="swatches" id="swatches"></div>
+    </section>
+
+    <section>
+      <h2>Типографика</h2>
+      <div class="type-row">
+        <div class="type-meta">Display · --display<br>Cormorant Garamond 400</div>
+        <div style="font:400 56px/.96 var(--display);letter-spacing:-.025em">Каталог<span style="color:var(--accent)">.</span> Marina Rachello</div>
+      </div>
+      <div class="type-row">
+        <div class="type-meta">UI Sans · --sans<br>Geist 400 / 500 / 600</div>
+        <div style="font:500 18px/1.4 var(--sans)">Наградные сайты с живыми демо и разбором элементов</div>
+      </div>
+      <div class="type-row">
+        <div class="type-meta">Mono · --mono<br>Geist Mono 400 / 500</div>
+        <div style="font:400 12px/1.5 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)">B003 · РАЗРАБОТКА ПО · #FF4A1C · 847 × 1021 PX</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Кнопки, бейджи и сплит-палитра HEX</h2>
+      <div class="row">
+        <button class="pill primary" type="button">Открыть живое демо →</button>
+        <button class="pill accent" type="button">Разобрать элемент</button>
+        <button class="pill" type="button">Открыть сайт ↗</button>
+        <span class="pill demo"><i class="dot-live"></i>Демо</span>
+        <span class="hex"><span><i style="background:#E74025"></i>#E74025</span><em>фильтр</em></span>
+        <span class="hex"><span><i style="background:#191A19"></i>#191A19</span><em>фильтр</em></span>
+      </div>
+    </section>
+
+    <section>
+      <h2>Инспектор живых демо (док, рамка на светлом/тёмном, панель слоёв)</h2>
+      <div class="demo-stage">
+        <div class="frame-demo">
+          <div class="sel-box"><span class="sel-badge">Спираль · WebGL · 847 × 1021</span></div>
+          <div class="dock"><span>← К карточке</span><span>Просмотр</span><span class="active">Разобрать элемент</span><span>Разделы ⌃</span></div>
+        </div>
+        <div class="panel-mock">
+          <div class="pm-head">
+            <div class="pm-title">Спираль / Click &amp; hold</div>
+            <div class="pm-meta"><i></i><span>WebGL-графика</span><span style="margin-left:auto">847 × 1021 px</span></div>
+          </div>
+          <div class="pm-layers">
+            <div class="pm-row"><span>Первый экран</span><small>Секция</small></div>
+            <div class="pm-row on"><span>Спираль / Click &amp; hold</span><small>WebGL</small></div>
+            <div class="pm-row"><span>Подсказка «Click &amp; hold»</span><small>Текст</small></div>
+          </div>
+          <div class="pm-caps">
+            <span class="pm-cap">HTML + CSS</span><span class="pm-cap">2 цвета</span><span class="pm-cap on">WebGL</span><span class="pm-cap on">Hover</span>
+          </div>
+          <div class="pm-foot"><button class="pm-cta" type="button">Скопировать промпт</button></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div id="toast"></div>
+  <script>
+    const tokens = [
+      ['--ink', '#0b0b0d', 'Фон страницы'],
+      ['--surface', '#121215', 'Панели и модалки'],
+      ['--elevated', '#1a1a1f', 'Капсулы и контролы'],
+      ['--edge', '#26262d', 'Границы кнопок'],
+      ['--paper', '#f3efe6', 'Основной текст и CTA'],
+      ['--muted', '#9b978f', 'Вторичный текст'],
+      ['--faint', '#86827b', 'Моно-подписи'],
+      ['--accent', '#ff4a1c', 'Акцент · курсор · рамка'],
+      ['--aha', '#ffd23f', 'Редкие награды SOTD'],
+      ['--live', '#3ddc97', 'Индикатор живого демо'],
+    ];
+    const grid = document.getElementById('swatches');
+    const toast = document.getElementById('toast');
+    let t;
+    grid.innerHTML = tokens.map(([v, h, note]) => `
+      <button class="sw" data-copy="var(${v})">
+        <div class="sw-color" style="background:${h}"></div>
+        <div class="sw-body"><div class="sw-name">${v}</div><div class="sw-hex">${h.toUpperCase()} · ${note}</div></div>
+      </button>`).join('');
+    grid.onclick = async (e) => {
+      const btn = e.target.closest('[data-copy]');
+      if (!btn) return;
+      try { await navigator.clipboard.writeText(btn.dataset.copy); } catch {}
+      toast.textContent = 'Скопировано: ' + btn.dataset.copy;
+      toast.style.display = 'block';
+      clearTimeout(t); t = setTimeout(() => toast.style.display = 'none', 1500);
+    };
+  </script>
+</body>
+</html>
