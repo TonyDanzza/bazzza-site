@@ -392,8 +392,8 @@ dd { font-size: 13px; margin-top: 7px }
 .deck .detail-wrap { max-width: 1920px }
 .deck .preview { min-width: 0; container-type: inline-size }
 .deck #frame-viewport {
-  --slide-height: min(58dvh, 68cqw);
-  display: grid; place-items: center; background: var(--surface);
+  --slide-height: min(58dvh, 56.25cqw);
+  display: grid; place-items: center; background: var(--ink);
   border: 1px solid var(--line); border-radius: var(--r-box); overflow: hidden;
   height: var(--slide-height);
 }
