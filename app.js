@@ -435,7 +435,11 @@
   );
   const dot = (hex) => `<i class="swatch" style="--color:${esc(hex)}"></i>`;
   const siteCount = (n) => `${formatNum(n)} ${plural(n, 'сайт', 'сайта', 'сайтов')}`;
-  const frameCount = (n) => `${formatNum(n)} ${plural(n, 'кадр', 'кадра', 'кадров')}`;
+  const sectionCount = (n) => {
+    if (state.section === 'sites') return siteCount(n);
+    if (state.section === 'webapp') return `${formatNum(n)} ${plural(n, 'приложение', 'приложения', 'приложений')}`;
+    return `${formatNum(n)} ${plural(n, 'презентация', 'презентации', 'презентаций')}`;
+  };
   const niche = (card) => capFirst(card.sub || card.ind || card.g);
   const active = (node, yes) => node.setAttribute('aria-pressed', String(yes));
 
@@ -499,8 +503,8 @@
 
   const sectionCopy = {
     sites: [$('section-label').textContent, $('section-intro').textContent, query.placeholder, $('cmd-query').placeholder],
-    webapp: ['Веб-приложения', 'Выделите часть интерфейса, чтобы скопировать её цвета, промпт и снимок.', 'Найти дашборд, настройки или код W001…'],
-    shots: ['Презентации и шоты', 'Откройте шот или презентацию бренда и выделите фрагмент для разбора.', 'Найти шот, бренд или код SH001, PR001…'],
+    webapp: ['WebApp', 'Откройте живое демо и выберите таблицу, график или панель, чтобы скопировать промпт.', 'Найти дашборд, таблицу или код W008…'],
+    decks: ['Презентации', 'Листайте слайды и копируйте промпт или снимок всего слайда либо его части.', 'Найти презентацию, бренд или код PR001…'],
   };
 
   function countsBy(field) {
@@ -525,10 +529,11 @@
     $('section-intro').textContent = intro;
     query.placeholder = placeholder;
     $('cmd-query').placeholder = cmdPlaceholder || placeholder;
-    $('header-stat').textContent = sites ? `${siteCount(state.cards.length)}, ${demos} живых демо` : `${label}, ${frameCount(state.cards.length)}`;
+    $('header-stat').textContent = sites ? `${siteCount(state.cards.length)}, ${demos} живых демо` : sectionCount(state.cards.length);
     $('grid').setAttribute('aria-label', sites ? 'Сайты' : label);
-    $('random-site-btn').setAttribute('aria-label', sites ? 'Случайный сайт' : 'Случайный кадр');
-    $('modal-random').lastChild.textContent = sites ? 'Случайный сайт' : 'Случайный кадр';
+    const randomLabel = sites ? 'Случайный сайт' : section === 'webapp' ? 'Случайное приложение' : 'Случайная презентация';
+    $('random-site-btn').setAttribute('aria-label', randomLabel);
+    $('modal-random').lastChild.textContent = randomLabel;
     $('role-dropdown').hidden = !sites;
     document.querySelector('[data-sort="blocks"]').hidden = !sites;
     el.indexStatus.textContent = '';
@@ -541,7 +546,7 @@
       btn.querySelector('small').textContent = state.sections[key].length;
       active(btn, key === section);
     }
-    $('sections').hidden = !state.sections.webapp.length && !state.sections.shots.length;
+    $('sections').hidden = !state.sections.webapp.length && !state.sections.decks.length;
     $('categories').querySelectorAll('[data-group]').forEach((btn) => btn.remove());
     $('categories').scrollLeft = 0;
     for (const { value, count } of groups) {
@@ -662,6 +667,7 @@
   function cardMarkup(card, index, role) {
     const preview = previewImage(card, role);
     const demo = safeDemoUrl(card.dm);
+    const count = card.slides?.length;
     const award = !role && card.aw?.find((a) => /^(SOTD|FOTD)$/i.test(a));
     const label = niche(card);
     return `<article class="card" data-id="${esc(card.id)}" style="--delay:${Math.min(index, 11) * 24}ms">
@@ -678,6 +684,7 @@
       <div class="card-foot">
         <span class="card-meta mono"><span>${esc(card.id)}</span><span class="card-meta-text">${esc(preview.role ? state.meta.roleLabels[preview.role] : label)}</span>${card.sec ? `<span class="card-source">${esc(card.src)}</span>` : ''}</span>
         ${demo ? `<a class="card-demo-pill" href="${esc(demo)}" data-cursor="Демо"><i class="live"></i>Демо</a>` : ''}
+        ${count ? `<span class="slide-count">${count} ${plural(count, 'слайд', 'слайда', 'слайдов')}</span>` : ''}
       </div>
     </article>`;
   }
@@ -712,7 +719,7 @@
     $('empty').hidden = list.length > 0;
     $('random-site-btn').disabled = !list.length;
     $('result-count').textContent = list.length === state.cards.length
-      ? (state.section === 'sites' ? siteCount : frameCount)(list.length) : `${list.length} из ${state.cards.length}`;
+      ? sectionCount(list.length) : `${list.length} из ${state.cards.length}`;
     $('reset-btn').hidden = Object.entries(defaults()).every(([key, val]) => state[key] === val);
     if (query.value !== state.query) query.value = state.query;
     $('clear-query').hidden = !state.query;
@@ -875,7 +882,7 @@
 
   function renderPalette(card) {
     const saturated = card._colors.findIndex((v) => Math.max(...v) - Math.min(...v) >= 48);
-    $('modal-ambient-glow').style.setProperty('--glow-color', card.p[saturated] || '#524e47');
+    $('modal-ambient-glow').style.setProperty('--glow-color', card.p[saturated] || 'var(--faint)');
     $('modal-palette').innerHTML = card.p.map((hex) => `
       <span class="hex">
         <button class="hex-copy-btn" data-hex="${hex}" data-cursor="Взять" aria-label="Скопировать ${hex}">${dot(hex)}${hex}</button>
@@ -898,21 +905,25 @@
     const card = state.cardsById.get(id);
     if (!card) return;
     if (cmd.open) cmd.close();
-    const section = card.sec || 'sites';
+    const section = card.sec === 'shots' ? 'decks' : card.sec || 'sites';
     if (section !== state.section) {
       selectSection(section);
       applyFilters();
       role = '';
     }
-    setCropMode(false);
     state.activeCardId = id;
+    const demo = safeDemoUrl(card.dm);
+    const webapp = card.sec === 'webapp';
+    const deck = section === 'decks' && card.slides?.length > 1;
+    configureDeck(deck ? card : null);
+    setCropMode(false);
     dialog.classList.toggle('curated', !!card.sec);
-    dialog.classList.toggle('tall-frame', !!card.sec && isTallFrame(card.w, card.h));
+    dialog.classList.toggle('tall-frame', !!card.sec && !deck && isTallFrame(card.w, card.h));
     frameViewport.scrollTop = 0;
-    $('modal-crop-btn').hidden = !card.sec;
+    $('modal-crop-btn').hidden = !card.sec || !!demo;
     if (card.sec) {
       dialog.style.setProperty('--frame-ratio', card.w / card.h);
-      const shots = card.sec === 'shots';
+      const shots = section === 'decks';
       for (const button of $('crop-presets').querySelectorAll('[data-preset]')) {
         const preset = button.dataset.preset;
         if (preset === 'full') button.textContent = shots ? 'Весь кадр' : 'Весь экран';
@@ -928,10 +939,13 @@
     $('modal-copy-code-label').textContent = `Код ${id}`;
     $('modal-summary').textContent = card.sec ? card.sub : card.sum || capFirst(card.ty);
     state.previewRole = role;
-    const shownRole = renderPreview(card, role);
+    const shownRole = deck ? '' : renderPreview(card, role);
     $('modal-view-switch').hidden = !shownRole;
     $('modal-view-block').textContent = state.meta.roleLabels[shownRole] || '';
-    const demo = safeDemoUrl(card.dm);
+    $('modal-demo-url').textContent = webapp ? 'Открыть живой WebApp' : 'Демо сайта';
+    $('modal-demo-hint').textContent = webapp
+      ? 'Откроется интерактивный дашборд: кликните по сайдбару, таблице или графику, чтобы скопировать промпт 1-в-1'
+      : siteDemoHint;
     $('modal-demo-url').hidden = $('modal-demo-hint').hidden = !demo;
     if (demo) $('modal-demo-url').href = demo;
     else $('modal-demo-url').removeAttribute('href');
@@ -959,7 +973,8 @@
       $('modal-third-dt').textContent = 'Блоки';
       $('modal-awards').textContent = `${card.bc} ${plural(card.bc, 'блок', 'блока', 'блоков')}`;
     }
-    renderPalette(card);
+    if (deck) showSlide(0);
+    else renderPalette(card);
     renderModalBlocks(card);
     updateNeighbors();
     if (!card.sec) ensureComponentsLoaded();
@@ -976,6 +991,7 @@
   function closeCard() {
     setCropMode(false);
     dialog.close();
+    deckCard = null;
     state.activeCardId = null;
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   }
@@ -990,6 +1006,111 @@
   const frameViewport = $('frame-viewport');
   const cropLayer = $('crop-layer');
   const cropImage = $('modal-img');
+  const siteDemoHint = $('modal-demo-hint').textContent;
+  const thumbs = $('deck-thumbs');
+  const padSlide = (n) => String(n).padStart(2, '0');
+  // Only free text and numeric ratios may enter a prompt, never source URLs or file paths.
+  const safeTags = (card) => card.tags.filter((tag) => /^[\p{L}\p{N} ,()+–-]+$/u.test(tag.replace(/(\d):(\d)/g, '$1 $2')));
+  let deckCard = null;
+  let slideIndex = 0;
+  let slidePalette = null;
+
+  function syncThumbFade() {
+    thumbs.classList.toggle('end', thumbs.scrollWidth - thumbs.clientWidth - thumbs.scrollLeft <= 1);
+  }
+
+  function configureDeck(card) {
+    deckCard = card;
+    slidePalette = null;
+    dialog.classList.toggle('deck', !!card);
+    $('deck-viewer').hidden = $('deck-copy-prompt').hidden = $('deck-copy-image').hidden = !card;
+    $('modal-crop-btn').disabled = false;
+    dialog.querySelector('.key-hint').textContent = card
+      ? 'Стрелки ← → листают слайды. Esc закрывает презентацию.'
+      : 'Используйте стрелки ← → на клавиатуре. Esc закрывает карточку.';
+    thumbs.replaceChildren();
+    if (!card) return;
+    thumbs.innerHTML = card.slides.map((slide, i) => `
+      <button data-slide="${i}" aria-label="Слайд ${i + 1} из ${card.slides.length}" aria-controls="modal-img">
+        <img src="${esc(safeRelUrl(slide.im))}" alt="">
+        <span>${padSlide(i + 1)}</span>
+      </button>`).join('');
+    thumbs.scrollLeft = 0;
+    syncThumbFade();
+  }
+
+  function showSlide(index) {
+    const slides = deckCard.slides;
+    if (index < 0 || index >= slides.length) return;
+    if (!cropLayer.hidden) setCropMode(false);
+    slideIndex = index;
+    slidePalette = null;
+    $('deck-copy-prompt').disabled = $('deck-copy-image').disabled = $('modal-crop-btn').disabled = true;
+    $('modal-palette').replaceChildren();
+    $('modal-tone').textContent = '';
+    const slide = slides[index];
+    $('deck-counter').textContent = `${padSlide(index + 1)} / ${padSlide(slides.length)}`;
+    $('deck-label').textContent = slide.label;
+    $('deck-prev').disabled = index === 0;
+    $('deck-next').disabled = index === slides.length - 1;
+    $('modal-niche').textContent = `${slide.w} × ${slide.h} px`;
+    dialog.style.setProperty('--frame-ratio', slide.w / slide.h);
+    cropImage.alt = `${deckCard.t}, ${slide.label}`;
+    cropImage.classList.remove('is-block-crop');
+    cropImage.src = safeRelUrl(slide.im);
+    const current = thumbs.children[index];
+    const previous = thumbs.querySelector('[aria-current=true]');
+    previous?.removeAttribute('aria-current');
+    current.setAttribute('aria-current', 'true');
+    if (dialog.open) {
+      if (previous === document.activeElement) current.focus({ preventScroll: true });
+      const { left, right } = current.getBoundingClientRect();
+      const bounds = thumbs.getBoundingClientRect();
+      const fade = thumbs.classList.contains('end') ? 0 : parseFloat(getComputedStyle(thumbs).getPropertyValue('--fade-width'));
+      const delta = Math.min(0, left - bounds.left) || Math.max(0, right + fade - bounds.right);
+      if (delta) thumbs.scrollBy({ left: delta, behavior: reduced.matches ? 'instant' : 'smooth' });
+    }
+  }
+
+  function bindDeck() {
+    thumbs.addEventListener('scroll', syncThumbFade, { passive: true });
+    new ResizeObserver(syncThumbFade).observe(thumbs);
+    cropImage.addEventListener('load', () => {
+      if (!deckCard || !cropImage.complete || cropImage.currentSrc !== cropImage.src) return;
+      const { naturalWidth: w, naturalHeight: h } = cropImage;
+      slidePalette = localPalette({ x: 0, y: 0, w, h });
+      const p = slidePalette.colors.map((c) => c.hex);
+      renderPalette({ p, _colors: p.map(rgb) });
+      $('modal-tone').textContent = capFirst(slidePalette.tone);
+      $('deck-copy-prompt').disabled = $('deck-copy-image').disabled = $('modal-crop-btn').disabled = false;
+    });
+    cropImage.addEventListener('error', () => {
+      if (deckCard) $('deck-label').textContent = 'Не удалось загрузить слайд';
+    });
+    $('deck-prev').onclick = () => showSlide(slideIndex - 1);
+    $('deck-next').onclick = () => showSlide(slideIndex + 1);
+    thumbs.onclick = (event) => {
+      const button = event.target.closest('[data-slide]');
+      if (button && !button.hasAttribute('aria-current')) showSlide(Number(button.dataset.slide));
+    };
+    $('deck-copy-image').onclick = () => {
+      const { naturalWidth: w, naturalHeight: h } = cropImage;
+      copyImage({ x: 0, y: 0, w, h }, `${deckCard.id}-slide-${padSlide(slideIndex + 1)}.png`);
+    };
+    $('deck-copy-prompt').onclick = () => {
+      const { naturalWidth: w, naturalHeight: h } = cropImage;
+      const tags = safeTags(deckCard);
+      const prompt = [
+        `Слайд ${slideIndex + 1} из ${deckCard.slides.length}. Размер ${w} × ${h} px, пропорции ${cropRatio(w, h)}.`,
+        `Тон ${slidePalette.tone}. Палитра ${slidePalette.colors.map((c) => c.hex).join(', ')}.`,
+        tags.length ? `Приёмы — ${tags.join(', ')}.` : '',
+        'Воспроизведи композицию, сетку и типографику по приложенному слайду. Сохрани поля, интервалы, масштаб и выравнивание элементов.',
+        'Собери слайд из редактируемых элементов. Не запускай image-generator и не используй внешние ссылки.',
+      ].filter(Boolean).join('\n');
+      copyText(prompt, 'Промпт слайда скопирован');
+    };
+  }
+
   const sample = document.createElement('canvas');
   const sampleCtx = sample.getContext('2d', { willReadFrequently: true });
   let selection = null;
@@ -1026,10 +1147,12 @@
     }
     const candidates = [...bins.values()].sort((a, b) => b.count - a.count);
     const colors = [];
+    const distinct = (c, gap) => colors.every((other) =>
+      Math.hypot(c.r - other.r, c.g - other.g, c.b - other.b) >= gap);
     function pick(name, score) {
       let best, max = 0;
       for (const c of candidates) {
-        if (colors.includes(c)) continue;
+        if (!distinct(c, 36)) continue;
         const weight = score(c);
         if (weight > max) { best = c; max = weight; }
       }
@@ -1043,9 +1166,13 @@
     pick('Контраст', (c) => (Math.abs(c.luma - base.luma) - 48) * Math.pow(c.count, .1));
     pick('Акцент', (c) => (c.chroma - 32) * Math.pow(c.count, .2));
     pick('Граница', (c) => c.count / (1 + Math.abs(Math.abs(c.luma - base.luma) - 25)));
-    while (colors.length < Math.min(5, candidates.length)) {
-      pick('Вторичный', (c) => Math.sqrt(c.count) * Math.min(...colors.map((other) =>
-        Math.hypot(c.r - other.r, c.g - other.g, c.b - other.b))));
+    for (const gap of [36, 18]) {
+      for (const c of candidates) {
+        if (colors.length === 5) break;
+        if (!distinct(c, gap)) continue;
+        c.name = 'Вторичный';
+        colors.push(c);
+      }
     }
     return { colors, tone: !base ? 'прозрачный' : base.luma < 135 ? 'тёмный' : 'светлый' };
   }
@@ -1080,7 +1207,7 @@
   function cropRole({ x, y, w, h }, width, height, preset) {
     const fraction = w / width;
     const percent = Math.max(1, Math.round(100 * fraction));
-    if (w === width && h === height) return state.section === 'shots' ? 'Весь кадр' : 'Весь экран';
+    if (w === width && h === height) return state.section === 'decks' ? 'Весь кадр' : 'Весь экран';
     if (preset === 'center') return 'Центр кадра';
     if (preset === 'sidebar') return `Левый сайдбар (~${percent}% ширины)`;
     if (preset === 'main') return `Основная область (~${percent}% ширины)`;
@@ -1100,10 +1227,11 @@
 
   function cropPrompt(card, area) {
     const kind = card.sec === 'webapp' ? 'WebApp' : card.id.startsWith('PR') ? 'Презентация' : 'UI-шот';
-    const tags = card.tags.filter((tag) => /^[\p{L}\p{N} ,()+–-]+$/u.test(tag));
+    const tags = safeTags(card);
     return [
+      deckCard ? `Слайд ${slideIndex + 1} из ${deckCard.slides.length}.` : '',
       `Воспроизведи выделенный компонент 1-в-1 по приложенному кадру. Тип интерфейса — ${kind}.`,
-      `Предполагаемая роль — ${area.role}. Левый верхний угол (x, y) — (${area.x}, ${area.y}) px в кадре ${card.w} × ${card.h} px.`,
+      `Предполагаемая роль — ${area.role}. Левый верхний угол (x, y) — (${area.x}, ${area.y}) px в кадре ${cropImage.naturalWidth} × ${cropImage.naturalHeight} px.`,
       `Размер — ${area.size}. Соотношение сторон — ${area.ratio}. Тон — ${area.tone}.`,
       'Палитра области',
       ...area.colors.map((c) => `${c.name} ${c.hex}`),
@@ -1157,15 +1285,12 @@
     dialog.classList.toggle('inspecting', enabled);
     $('crop-presets').hidden = cropLayer.hidden = $('crop-panel').hidden = !enabled;
     active($('modal-crop-btn'), enabled);
-    $('modal-crop-btn').querySelector('span').textContent = enabled ? 'Выйти из выделения' : 'Выделить компонент';
+    $('modal-crop-btn').querySelector('span').textContent = enabled ? 'Выйти из выделения' : deckCard ? 'Выделить область' : 'Выделить компонент';
     if (enabled) dialog.scrollTop = 0;
     refreshPointer();
   }
 
-  async function copyCropImage() {
-    if (!selection) return;
-    const { x, y, w, h } = selection;
-    const id = state.activeCardId;
+  async function copyImage({ x, y, w, h }, filename) {
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
@@ -1185,7 +1310,7 @@
     if (!blob) return showToast('Не удалось создать PNG');
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `bazzza-crop-${id}.png`;
+    link.download = filename;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     showToast('Скрин сохранён в PNG');
@@ -1209,7 +1334,9 @@
     $('crop-copy-prompt').onclick = () => {
       if (selection) copyText(cropPrompt(state.cardsById.get(state.activeCardId), selection), '✓ Промпт скопирован');
     };
-    $('crop-copy-image').onclick = copyCropImage;
+    $('crop-copy-image').onclick = () => {
+      if (selection) copyImage(selection, `bazzza-crop-${state.activeCardId}.png`);
+    };
     const point = (event) => {
       const bounds = cropLayer.getBoundingClientRect();
       const pixel = (offset, length, total) => Math.max(0, Math.min(total, Math.round(offset * total / length)));
@@ -1288,8 +1415,10 @@
         event.preventDefault();
         if (!cmd.open) openCommand();
       } else if (dialog.open && !event.metaKey && !event.ctrlKey) {
-        if (event.key === 'ArrowLeft') $('modal-prev').click();
-        if (event.key === 'ArrowRight') $('modal-next').click();
+        if (!cropLayer.hidden || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        const direction = event.key === 'ArrowLeft' ? 'prev' : 'next';
+        $(`${deckCard ? 'deck' : 'modal'}-${direction}`).click();
       }
     });
   }
@@ -1444,7 +1573,7 @@
       state.sections = {
         sites,
         webapp: curated.filter((card) => card.sec === 'webapp'),
-        shots: curated.filter((card) => card.sec === 'shots'),
+        decks: curated.filter((card) => card.sec === 'decks' || card.sec === 'shots'),
       };
       for (const card of [...sites, ...curated]) {
         card.p = card.p.filter((hex) => /^#[0-9a-f]{6}$/i.test(hex));
@@ -1456,6 +1585,7 @@
       bindFilters();
       bindCommand();
       bindCard();
+      bindDeck();
       bindCrop();
       bindPointer();
       state.query = query.value;
