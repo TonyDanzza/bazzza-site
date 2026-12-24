@@ -14,17 +14,19 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0b0d'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ff4a1c'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="fonts.css?v=dbb6a934">
   <link rel="stylesheet" href="tokens.css?v=1a12c787">
-  <link rel="stylesheet" href="styles.css?v=111a8d27">
+  <link rel="stylesheet" href="styles.css?v=a2f72ef8">
 </head>
-<body data-meta-url="data/meta.json?v=72a081e9"
-      data-catalog-url="data/catalog.json?v=f5a890df"
-      data-components-url="data/components.json?v=a290c57f">
+<body data-meta-url="data/meta.json?v=47c8d438"
+      data-curated-url="data/curated.json?v=1daac9d0"
+      data-catalog-url="data/catalog.json?v=da3e1f92"
+      data-components-url="data/components.json?v=c9a1a170">
 
   <svg class="symbols" aria-hidden="true" width="0" height="0">
     <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
     <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-4m4-5c1-2 2-3 4-3h3m-3-3 3 3-3 3"/></symbol>
     <symbol id="palette" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 1 9-9c0 5-7 1-7 5 0 2 2 4-2 4Z"/><path stroke-width="2.8" d="M7 13h0m1-5h0m5-1h0m4 3h0"/></symbol>
     <symbol id="filter-hex" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+    <symbol id="crop-ico" viewBox="0 0 24 24"><path d="M6 3v13a2 2 0 0 0 2 2h13M3 6h13a2 2 0 0 1 2 2v13M10 14l11-11"/></symbol>
     <symbol id="copy-ico" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
   </svg>
   <header id="topbar">
@@ -41,8 +43,13 @@
   </header>
   <main class="wrap">
     <div class="hero">
-      <div><p class="mono">Библиотека сайтов</p><h1>Каталог<span class="accent-dot">.</span></h1></div>
-      <p>Наградные сайты с живыми демо и разбором элементов — откройте любой и скопируйте промпт.</p>
+      <div><p class="mono" id="section-label">Библиотека сайтов</p><h1>Каталог<span class="accent-dot">.</span></h1></div>
+      <p id="section-intro">Наградные сайты с живыми демо и разбором элементов — откройте любой и скопируйте промпт.</p>
+    </div>
+    <div id="sections" role="group" aria-label="Разделы каталога" hidden>
+      <button data-section="sites" aria-pressed="true">Сайты <small></small></button>
+      <button data-section="webapp" aria-pressed="false">WebApp <small></small></button>
+      <button data-section="shots" aria-pressed="false">Презентации и шоты <small></small></button>
     </div>
     <section class="controls" aria-label="Поиск и фильтры">
       <div class="filters">
@@ -63,13 +70,13 @@
             <button class="dropdown-trigger" id="tone-filter" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="tone-menu" data-value="">
               <span class="dropdown-label">Любой тон</span>
             </button>
-            <div class="dropdown-menu" id="tone-menu" role="listbox" aria-label="Тон сайта" hidden></div>
+            <div class="dropdown-menu" id="tone-menu" role="listbox" aria-label="Тон" hidden></div>
           </div>
           <div id="color-swatches" role="group" aria-label="Цвет"><svg><use href="#palette"/></svg></div>
           <div id="sort-segmented" role="group" aria-label="Сортировка">
             <button data-sort="curated">Подборка</button>
             <button data-sort="blocks" title="По числу блоков">Блоки</button>
-            <button data-sort="id" title="По коду сайта">Код</button>
+            <button data-sort="id" title="По коду карточки">Код</button>
           </div>
         </div>
       </div>
@@ -96,7 +103,7 @@
   <dialog id="cmd-dialog" aria-label="Поиск по каталогу">
     <div class="command">
       <div class="query-box"><svg><use href="#search"/></svg>
-        <input id="cmd-query" type="search" aria-label="Поиск сайтов и блоков" placeholder="Найти сайт, нишу или блок…" autocomplete="off" autofocus role="combobox" aria-controls="cmd-results" aria-expanded="false" aria-autocomplete="list">
+        <input id="cmd-query" type="search" aria-label="Поиск в разделе" placeholder="Найти сайт, нишу или блок…" autocomplete="off" autofocus role="combobox" aria-controls="cmd-results" aria-expanded="false" aria-autocomplete="list">
         <button id="cmd-close" aria-label="Закрыть поиск"><kbd>Esc</kbd></button>
       </div>
       <div id="cmd-start"><h3>Быстрый переход</h3><div id="quick-links" class="chips"></div></div>
@@ -113,16 +120,32 @@
     <div class="modal-bar"><div class="detail-wrap bar">
       <button id="modal-back">← &nbsp;К каталогу</button>
       <div class="modal-stepper">
-        <button id="modal-top-prev" type="button" aria-label="Предыдущий сайт">‹</button>
+        <button id="modal-top-prev" type="button" aria-label="Предыдущая карточка">‹</button>
         <span id="modal-counter" class="mono"></span>
-        <button id="modal-top-next" type="button" aria-label="Следующий сайт">›</button>
+        <button id="modal-top-next" type="button" aria-label="Следующая карточка">›</button>
       </div>
       <button class="pill" id="modal-close" aria-label="Закрыть" data-cursor="Закрыть">×</button>
     </div></div>
     <div class="detail-wrap">
       <div class="detail">
         <div class="preview">
-          <div class="art"><div id="modal-ambient-glow"></div><img id="modal-img" alt=""></div>
+          <div id="crop-presets" role="group" aria-label="Быстрое выделение" hidden>
+            <button data-preset="full">Весь экран</button>
+            <button data-preset="sidebar">Левый сайдбар</button>
+            <button data-preset="main">Основная область</button>
+            <button data-preset="center" hidden>Центр</button>
+            <button id="crop-reset">Сбросить</button>
+          </div>
+          <div id="frame-viewport">
+            <div class="art">
+              <div id="modal-ambient-glow"></div><img id="modal-img" alt="">
+              <div id="crop-layer" hidden>
+                <div id="crop-box" hidden>
+                  <span id="crop-badge"></span>
+                </div>
+              </div>
+            </div>
+          </div>
           <div id="modal-view-switch" role="group" aria-label="Превью сайта" hidden>
             <button type="button" id="modal-view-block" aria-controls="modal-img"></button>
             <button type="button" id="modal-view-hero" aria-controls="modal-img">Главный экран</button>
@@ -134,21 +157,37 @@
           <h2 id="modal-title"></h2>
           <p id="modal-summary"></p>
           <div class="chips" id="modal-actions">
+            <button id="modal-crop-btn" class="pill" aria-pressed="false" aria-controls="crop-panel crop-presets" hidden><svg><use href="#crop-ico"/></svg><span>Выделить компонент</span></button>
             <a class="pill primary" id="modal-demo-url" data-cursor="Демо">Открыть живое демо →</a>
             <a class="pill" id="modal-open-url" target="_blank" rel="noopener noreferrer" data-cursor="Сайт ↗">Открыть сайт ↗</a>
             <button class="pill" id="modal-copy-code-btn" data-cursor="Взять"><svg><use href="#copy-ico"/></svg><span id="modal-copy-code-label"></span></button>
           </div>
-          <section id="modal-takeaways" hidden><h3>Что брать</h3><ol id="modal-takeaway-list"></ol></section>
+          <section id="crop-panel" hidden>
+            <h3>Визуальный инспектор кадра</h3>
+            <p id="crop-hint">Обведите компонент на кадре или выберите область над ним.</p>
+            <div id="crop-result" hidden>
+              <p id="crop-role"></p>
+              <div id="crop-metrics" class="mono" role="status"></div>
+              <h3>Цвета области <span id="crop-tone"></span></h3>
+              <div id="crop-palette" class="chips"></div>
+              <p id="crop-limited" hidden>В выделенной области меньше четырёх оттенков.</p>
+              <div class="chips crop-actions">
+                <button id="crop-copy-prompt" class="pill primary"><svg><use href="#copy-ico"/></svg>Скопировать промпт</button>
+                <button id="crop-copy-image" class="pill"><svg><use href="#crop-ico"/></svg>Скрин области</button>
+              </div>
+            </div>
+          </section>
+          <section id="modal-takeaways" hidden><h3>Интересные приёмы</h3><ol id="modal-takeaway-list"></ol></section>
           <section><h3>Палитра</h3><div id="modal-palette" class="chips"></div></section>
           <section>
-            <h3>Приёмы и блоки</h3><div class="chips" id="modal-patterns"></div>
+            <h3 id="patterns-title">Приёмы и блоки</h3><div class="chips" id="modal-patterns"></div>
             <button id="modal-blocks-toggle" aria-controls="modal-blocks-panel" aria-expanded="false"><span id="modal-blocks-toggle-label"></span></button>
             <div id="modal-blocks-panel" hidden><div id="modal-role-tabs" class="chips"></div><div id="modal-blocks"></div></div>
           </section>
-          <dl><div><dt>Ниша</dt><dd id="modal-niche"></dd></div><div><dt>Тон</dt><dd id="modal-tone"></dd></div><div><dt id="modal-third-dt">Награды</dt><dd id="modal-awards"></dd></div></dl>
+          <dl><div><dt id="modal-niche-label">Ниша</dt><dd id="modal-niche"></dd></div><div><dt>Тон</dt><dd id="modal-tone"></dd></div><div><dt id="modal-third-dt">Награды</dt><dd id="modal-awards"></dd></div></dl>
         </div>
       </div>
-      <nav class="neighbors" aria-label="Навигация по сайтам">
+      <nav class="neighbors" aria-label="Навигация по карточкам">
         <button id="modal-prev"><span class="mono">← Предыдущий</span><strong></strong></button>
         <button class="pill" id="modal-random"><svg><use href="#shuffle"/></svg>Случайный сайт</button>
         <button id="modal-next"><span class="mono">Следующий →</span><strong></strong></button>
@@ -158,6 +197,6 @@
   </dialog>
   <div id="toast" role="status" hidden></div>
   <div id="cursor" aria-hidden="true"><span id="cursor-ring"></span><span id="cursor-dot"></span></div>
-  <script src="app.js?v=fa41e667" defer></script>
+  <script src="app.js?v=cedafe8a" defer></script>
 </body>
 </html>

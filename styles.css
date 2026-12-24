@@ -69,6 +69,25 @@ main.wrap { padding-block: 104px 80px }
 .hero .mono,.accent-dot,#modal-group { color: var(--accent) }
 .hero .mono { margin-bottom: 8px }
 .hero > p { max-width: 380px; color: var(--muted); line-height: 1.55; margin-bottom: 4px; text-wrap: balance }
+#sections {
+  display: flex; gap: clamp(16px, 2.4vw, 36px); margin: 0 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+#sections button {
+  position: relative; display: flex; align-items: center; gap: 8px; padding: 0 0 14px;
+  color: var(--muted); font-size: 15px; font-weight: 500; letter-spacing: -.015em;
+}
+#sections small { font: 11px var(--mono); color: var(--faint) }
+#sections button:hover,#sections [aria-pressed=true] { color: var(--paper) }
+#sections [aria-pressed=true] small { color: var(--accent) }
+#sections [aria-pressed=true]::after {
+  content: ""; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--accent);
+}
+.card-meta:has(.card-source) { gap: 6px; font-size: 10px; letter-spacing: .025em; flex-wrap: wrap }
+.card-meta:has(.card-source) span + span { padding-left: 6px }
+.card-source { color: var(--muted) }
+.card:has(.card-source) img { object-position: center top; transform-origin: center top }
+
 .cat-wrap { position: relative; margin: 14px 0 0; padding-bottom: 14px; border-bottom: 1px solid var(--line) }
 #categories {
   display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 8px 65px;
@@ -336,6 +355,76 @@ dd { font-size: 13px; margin-top: 7px }
 #modal-next { text-align: right }
 .key-hint { padding-bottom: 36px; margin-top: 4px; font-size: 12px; color: var(--faint) }
 #toast { position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%); background: var(--paper); color: var(--ink); padding: 12px 20px; border-radius: 24px; z-index: 140; width: max-content; max-width: 90vw; box-shadow: 0 6px 40px #0006; pointer-events: none }
+
+/* The selection plane and the WebP have the same edges at every aspect ratio. */
+.curated .art {
+  aspect-ratio: var(--frame-ratio); margin-inline: auto;
+  width: min(100%, calc(max(320px, 100dvh - 220px) * var(--frame-ratio)));
+}
+.curated .art img { object-fit: fill }
+.tall-frame #frame-viewport {
+  display: flex; align-items: flex-start; overflow-y: auto;
+  max-height: max(320px, 100dvh - 220px); border-radius: var(--r-panel);
+}
+.tall-frame .art { width: 100%; min-width: 0; aspect-ratio: auto }
+.tall-frame .art img { width: 100%; height: auto; max-height: none }
+.tall-frame #modal-ambient-glow { display: none }
+.inspecting #frame-viewport { border-radius: 0 }
+.curated .info dl { margin-top: 24px }
+#modal-crop-btn { background: var(--accent); color: var(--on-accent); border-color: transparent }
+#modal-crop-btn:hover { background: var(--paper) }
+#modal-crop-btn[aria-pressed=true] { color: var(--paper); background: var(--surface); border-color: var(--line-strong) }
+.inspecting #modal-actions > :not(#modal-crop-btn),.inspecting #crop-panel ~ *,
+.inspecting #modal-demo-hint,.inspecting #modal-ambient-glow { display: none }
+.inspecting .art,.inspecting .art img { border-radius: 0 }
+#crop-presets {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding-bottom: 14px;
+}
+#crop-presets button {
+  padding: 8px 11px; border-radius: var(--r-pill); font-size: 12px; color: var(--muted);
+  border: 1px solid var(--edge);
+}
+#crop-presets button:hover:not(:disabled) { color: var(--paper); background: var(--surface) }
+#crop-presets [aria-pressed=true],#crop-presets [aria-pressed=true]:hover:not(:disabled) {
+  color: var(--ink); background: var(--paper); border-color: transparent;
+}
+#crop-presets #crop-reset { margin-left: auto; border-color: transparent }
+#crop-layer { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; cursor: crosshair }
+#crop-layer > * { position: absolute; pointer-events: none }
+#crop-box {
+  outline: 2px solid var(--accent); outline-offset: -2px;
+  box-shadow: 0 0 0 1px var(--ink), 0 0 0 200vmax color-mix(in srgb, var(--ink) 58%, transparent), inset 0 0 0 3px var(--glass);
+}
+#crop-badge {
+  position: absolute; bottom: calc(100% + 6px); left: 0; white-space: nowrap;
+  width: 122px; text-align: center; font: 500 11px/22px var(--mono); border-radius: 6px;
+  color: var(--on-accent); background: var(--accent); box-shadow: 0 0 0 1px var(--glass);
+}
+#crop-badge.inside { bottom: auto; top: 4px }
+#crop-panel {
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-panel);
+  padding: clamp(16px, 1.65vw, 24px); margin-top: 18px;
+}
+#crop-panel > h3 { color: var(--accent) }
+#crop-hint { color: var(--muted); line-height: 1.6 }
+#crop-role { font: 500 18px/1.35 var(--sans); letter-spacing: -.02em }
+#crop-metrics { margin-top: 7px; color: var(--paper); letter-spacing: .02em; white-space: pre-wrap }
+#crop-result h3 { margin-top: 22px; display: flex; justify-content: space-between }
+#crop-tone { color: var(--paper) }
+#crop-limited { margin-top: 10px; font-size: 12px; color: var(--muted) }
+.crop-actions { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line) }
+.crop-actions button { flex: 1; height: 44px }
+.crop-actions .primary:hover { color: var(--on-accent); background: var(--accent) }
+@media (max-width:760px) {
+  #sections { justify-content: space-between; gap: 8px }
+  #sections button { font-size: 13px; gap: 4px }
+  #sections small { font-size: 10px }
+  #crop-presets button { padding: 6px 9px }
+  #crop-presets #crop-reset { margin-left: 0 }
+}
+@media (max-width:420px) {
+  #sections button { flex-direction: column; align-items: start; padding-bottom: 9px; font-size: 12px }
+}
 
 @media (max-width:1120px) {
   #grid { grid-template-columns: repeat(3,minmax(0,1fr)) }
