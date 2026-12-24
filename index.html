@@ -14,7 +14,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0b0d'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ff4a1c'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="fonts.css?v=dbb6a934">
   <link rel="stylesheet" href="tokens.css?v=1a12c787">
-  <link rel="stylesheet" href="styles.css?v=b3f6248a">
+  <link rel="stylesheet" href="styles.css?v=bdec17a9">
 </head>
 <body data-meta-url="data/meta.json?v=8e009b0b"
       data-curated-url="data/curated.json?v=cd6a72de"
@@ -140,7 +140,7 @@
           </div>
           <div id="frame-viewport">
             <div class="art">
-              <div id="modal-ambient-glow"></div><img id="modal-img" alt="">
+              <div id="modal-ambient-glow"></div><img id="modal-img" alt="" data-cursor="Увеличить" tabindex="0" role="button" aria-label="Увеличить изображение">
               <div id="crop-layer" hidden>
                 <div id="crop-box" hidden>
                   <span id="crop-badge"></span>
@@ -212,8 +212,26 @@
       <p class="key-hint">Используйте стрелки ← → на клавиатуре. Esc закрывает карточку.</p>
     </div>
   </dialog>
+
+  <dialog id="lightbox" aria-label="Увеличенный просмотр" tabindex="-1">
+    <div class="lightbox-bar">
+      <div class="lightbox-meta">
+        <span id="lightbox-title"></span>
+        <span id="lightbox-sub" class="mono"></span>
+      </div>
+      <div class="lightbox-tools">
+        <a id="lightbox-demo" class="pill primary" data-cursor="Демо" hidden>Открыть живое демо</a>
+        <button id="lightbox-close" class="pill" aria-label="Закрыть" data-cursor="Закрыть">×</button>
+      </div>
+    </div>
+    <div class="lightbox-stage">
+      <button id="lightbox-prev" class="lightbox-nav" aria-label="Предыдущий слайд" hidden>‹</button>
+      <img id="lightbox-img" alt="">
+      <button id="lightbox-next" class="lightbox-nav" aria-label="Следующий слайд" hidden>›</button>
+    </div>
+  </dialog>
   <div id="toast" role="status" hidden></div>
   <div id="cursor" aria-hidden="true"><span id="cursor-ring"></span><span id="cursor-dot"></span></div>
-  <script src="app.js?v=d5b92b26" defer></script>
+  <script src="app.js?v=c1b7d015" defer></script>
 </body>
 </html>

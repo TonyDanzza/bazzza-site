@@ -40,6 +40,7 @@
   };
   const cmd = $('cmd-dialog');
   const dialog = el.cardDialog;
+  const lightbox = $('lightbox');
   const query = $('query');
   const cursor = $('cursor');
 
@@ -906,6 +907,7 @@
   function openCard(id, role = dialog.open ? state.previewRole : activeBlockRole()) {
     const card = state.cardsById.get(id);
     if (!card) return;
+    closeLightbox(false);
     if (cmd.open) cmd.close();
     const section = card.sec || 'sites';
     if (section !== state.section) {
@@ -996,12 +998,57 @@
   }
 
   function closeCard() {
+    closeLightbox(false);
     setCropMode(false);
     dialog.close();
     deckCard = null;
     shotCard = null;
     state.activeCardId = null;
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  }
+
+  function syncLightbox() {
+    if (!lightbox.open) return;
+    const card = state.cardsById.get(state.activeCardId);
+    if (!card || !cropImage.src) return;
+    const img = $('lightbox-img');
+    const demo = safeDemoUrl(card.dm);
+    const w = deckCard ? deckCard.slides[slideIndex].w : (cropImage.naturalWidth || card.w || 800);
+    const h = deckCard ? deckCard.slides[slideIndex].h : (cropImage.naturalHeight || card.h || 500);
+    const maxW = w >= 1200 ? w : Math.round(w * 1.35);
+    img.style.setProperty('--lb-max-w', `${maxW}px`);
+    img.style.setProperty('--lb-ratio', String(w / h));
+    img.src = deckCard ? safeRelUrl(deckCard.slides[slideIndex].im) : (cropImage.currentSrc || cropImage.src);
+    img.alt = cropImage.alt;
+    $('lightbox-title').textContent = card.t;
+    $('lightbox-sub').textContent = deckCard
+      ? `${padSlide(slideIndex + 1)} / ${padSlide(deckCard.slides.length)} — ${deckCard.slides[slideIndex].label}`
+      : `${w} × ${h} px`;
+    $('lightbox-demo').hidden = !demo;
+    if (demo) $('lightbox-demo').href = demo;
+    else $('lightbox-demo').removeAttribute('href');
+    $('lightbox-prev').hidden = $('lightbox-next').hidden = !deckCard;
+    if (deckCard) {
+      $('lightbox-prev').disabled = slideIndex === 0;
+      $('lightbox-next').disabled = slideIndex === deckCard.slides.length - 1;
+    }
+  }
+
+  function openLightbox() {
+    if (!dialog.open || !cropLayer.hidden || !cropImage.complete || !cropImage.naturalWidth) return;
+    if (!lightbox.open) {
+      lightbox.showModal();
+      lightbox.append(cursor);
+    }
+    syncLightbox();
+    lightbox.focus({ preventScroll: true });
+    refreshPointer();
+  }
+
+  function closeLightbox(restoreFocus = true) {
+    if (!lightbox.open) return;
+    lightbox.close();
+    if (restoreFocus && dialog.open) cropImage.focus({ preventScroll: true });
   }
 
   function syncHash() {
@@ -1326,6 +1373,8 @@
     $('crop-presets').hidden = cropLayer.hidden = $('crop-panel').hidden = !enabled;
     active($('modal-crop-btn'), enabled);
     $('modal-crop-btn').querySelector('span').textContent = enabled ? 'Выйти из выделения' : (deckCard || shotCard) ? 'Выделить область' : 'Выделить компонент';
+    if (enabled) cropImage.removeAttribute('data-cursor');
+    else cropImage.dataset.cursor = 'Увеличить';
     if (enabled) dialog.scrollTop = 0;
     refreshPointer();
   }
@@ -1408,6 +1457,28 @@
     };
     $('modal-view-block').onclick = () => renderPreview(state.cardsById.get(state.activeCardId), state.previewRole);
     $('modal-view-hero').onclick = () => renderPreview(state.cardsById.get(state.activeCardId), '');
+    cropImage.onclick = () => openLightbox();
+    cropImage.onkeydown = (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openLightbox();
+      }
+    };
+    $('lightbox-close').onclick = () => closeLightbox();
+    $('lightbox-prev').onclick = () => { if (deckCard) { showSlide(slideIndex - 1); syncLightbox(); } };
+    $('lightbox-next').onclick = () => { if (deckCard) { showSlide(slideIndex + 1); syncLightbox(); } };
+    lightbox.querySelector('.lightbox-stage').onclick = (event) => {
+      if (event.target === event.currentTarget) closeLightbox();
+    };
+    lightbox.oncancel = (event) => {
+      event.preventDefault();
+      closeLightbox();
+    };
+    lightbox.onclose = () => {
+      if (lightbox.open) return;
+      if (lightbox.contains(cursor)) (dialog.open ? dialog : document.body).append(cursor);
+      refreshPointer();
+    };
     $('modal-close').onclick = $('modal-back').onclick = closeCard;
     dialog.oncancel = (event) => {
       event.preventDefault();
@@ -1453,7 +1524,12 @@
       const slash = event.key === '/' && !event.target.closest('input,textarea,select,[contenteditable]');
       if (shortcut || slash) {
         event.preventDefault();
+        if (lightbox.open) closeLightbox(false);
         if (!cmd.open) openCommand();
+      } else if (lightbox.open && !event.metaKey && !event.ctrlKey) {
+        if (!deckCard || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        $(`lightbox-${event.key === 'ArrowLeft' ? 'prev' : 'next'}`).click();
       } else if (dialog.open && !event.metaKey && !event.ctrlKey) {
         if (!cropLayer.hidden || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
         event.preventDefault();
