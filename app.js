@@ -1182,14 +1182,14 @@
         `Слайд ${slideIndex + 1} из ${deckCard.slides.length}. Размер ${w} × ${h} px, пропорции ${cropRatio(w, h)}.`,
         `Тон ${tone}. Палитра ${colors.join(', ')}.`,
         tags.length ? `Приёмы — ${tags.join(', ')}.` : '',
-        'Воспроизведи композицию, сетку и типографику по приложенному слайду. Сохрани поля, интервалы, масштаб и выравнивание элементов.',
-        'Собери слайд из редактируемых элементов. Не запускай image-generator и не используй внешние ссылки.',
+        `Воспроизведи композицию, сетку и типографику по приложенному слайду. Сохрани поля, интервалы, масштаб, кегль, межстрочный шаг и долю обрезки букв по краям холста ${w} × ${h} px.`,
+        'Собери слайд из редактируемых элементов. НЕ вырезай растровые фрагменты из приложенного референса в base64 — фото и 3D заменяй лёгкими чистыми заглушками нужных пропорций и тона. Не запускай image-generator и не используй внешние ссылки.',
       ] : [
         `${sub ? `UI-шот (${sub})` : 'UI-шот'}. Размер ${w} × ${h} px, пропорции ${cropRatio(w, h)}.`,
         `Тон ${tone}. Палитра ${colors.join(', ')}.`,
         tags.length ? `Приёмы — ${tags.join(', ')}.` : '',
-        'Воспроизведи интерфейс, сетку, типографику и акценты 1-в-1 по приложенному кадру. Сохрани отступы, иерархию и границы блоков.',
-        'Собери интерфейс в виде редактируемого HTML/CSS. Не запускай image-generator и не используй внешние ссылки.',
+        'Используй кадр как референс интерфейса, сетки, отступов, типографики и палитры. Воспроизведи вёрстку, иерархию и границы блоков 1-в-1.',
+        'Собери интерфейс в виде редактируемого HTML/CSS. НЕ вырезай растровые фрагменты из приложенного скриншота в base64 — фото и 3D-объекты заменяй лёгкими чистыми заглушками нужных пропорций и тона под контент пользователя. Не запускай image-generator и не используй внешние ссылки.',
       ];
       copyText(prompt.filter(Boolean).join('\n'), deckCard ? 'Промпт слайда скопирован' : 'Промпт шота скопирован');
     };
@@ -1248,17 +1248,31 @@
     pick('Поверхность', (c) => c.count);
     const base = colors[0];
     pick('Контраст', (c) => (Math.abs(c.luma - base.luma) - 48) * Math.pow(c.count, .1));
-    pick('Акцент', (c) => (c.chroma - 32) * Math.pow(c.count, .2));
-    pick('Граница', (c) => c.count / (1 + Math.abs(Math.abs(c.luma - base.luma) - 25)));
+    const contrast = colors[1];
+    const isBlendEdge = (c) => {
+      if (!base || !contrast || Math.abs(base.luma - contrast.luma) < 64) return false;
+      if (c.count >= Math.min(base.count, contrast.count) * .45) return false;
+      const dr = contrast.r - base.r, dg = contrast.g - base.g, db = contrast.b - base.b;
+      const lenSq = dr * dr + dg * dg + db * db;
+      if (!lenSq) return false;
+      const t = ((c.r - base.r) * dr + (c.g - base.g) * dg + (c.b - base.b) * db) / lenSq;
+      if (t <= .05 || t >= .95) return false;
+      return Math.hypot(c.r - (base.r + t * dr), c.g - (base.g + t * dg), c.b - (base.b + t * db)) < 16;
+    };
+    pick('Акцент', (c) => isBlendEdge(c) ? 0 : (c.chroma - 32) * Math.pow(c.count, .2));
+    pick('Граница', (c) => isBlendEdge(c) ? 0 : c.count / (1 + Math.abs(Math.abs(c.luma - base.luma) - 25)));
     for (const gap of [36, 18]) {
       for (const c of candidates) {
         if (colors.length === 5) break;
-        if (!distinct(c, gap)) continue;
+        if (isBlendEdge(c) || !distinct(c, gap)) continue;
         c.name = 'Вторичный';
         colors.push(c);
       }
     }
-    return { colors, tone: !base ? 'прозрачный' : base.luma < 135 ? 'тёмный' : 'светлый' };
+    const tone = !base ? 'прозрачный'
+      : base.chroma >= 85 && base.luma >= 85 && base.luma <= 215 ? 'яркий'
+      : base.luma < 135 ? 'тёмный' : 'светлый';
+    return { colors, tone };
   }
 
   function isTallFrame(width, height) {
@@ -1323,8 +1337,8 @@
       'Повтори сетку, отступы, шрифты и границы видимой части. Сохрани только элементы внутри выделения.',
       'Сверь итоговый рендер с приложенным скриншотом выделенной области 1-в-1, не добавляй лишний декор.',
       (deckCard || card.sec === 'decks')
-        ? 'Собери слайд из редактируемых элементов. Не запускай image-generator и не используй внешние ссылки.'
-        : 'Собери интерфейс в виде редактируемого HTML/CSS. Не запускай image-generator и не используй внешние ссылки.',
+        ? 'Собери слайд из редактируемых элементов. НЕ вырезай растровые фрагменты из приложенного референса в base64 — фото и 3D заменяй лёгкими чистыми заглушками. Не запускай image-generator и не используй внешние ссылки.'
+        : 'Собери интерфейс в виде редактируемого HTML/CSS. НЕ вырезай растровые фрагменты из приложенного скриншота в base64 — фото и 3D заменяй лёгкими чистыми заглушками нужных пропорций и тона. Не запускай image-generator и не используй внешние ссылки.',
     ].filter(Boolean).join('\n');
   }
 
