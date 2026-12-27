@@ -1586,6 +1586,14 @@
   }
 
   function bindPointer() {
+    let refreshFrame = 0;
+    const queueRefresh = () => {
+      if (refreshFrame || !root.classList.contains('has-cursor')) return;
+      refreshFrame = requestAnimationFrame(() => {
+        refreshFrame = 0;
+        refreshPointer();
+      });
+    };
     const hide = () => {
       root.classList.remove('has-cursor');
       refreshPointer();
@@ -1601,12 +1609,12 @@
       }
       $('cursor-dot').style.transform = `translate3d(${pointer.x}px,${pointer.y}px,0) translate(-50%,-50%)`;
       if (!pointer.frame) followPointer();
-      refreshPointer();
+      queueRefresh();
     });
     root.addEventListener('pointerleave', hide);
     window.addEventListener('blur', hide);
     document.addEventListener('keydown', hide);
-    document.addEventListener('scroll', refreshPointer, { capture: true, passive: true });
+    document.addEventListener('scroll', queueRefresh, { capture: true, passive: true });
   }
 
   function syncFade() {
