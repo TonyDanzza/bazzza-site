@@ -1380,6 +1380,45 @@
     ).join('');
   }
 
+  function activeDemoUrl() {
+    const card = state.cardsById.get(state.activeCardId);
+    return card ? safeDemoUrl(card.dm) : '';
+  }
+
+  function syncPreviewAction() {
+    const card = state.cardsById.get(state.activeCardId);
+    const demo = card ? safeDemoUrl(card.dm) : '';
+    if (!cropLayer.hidden) {
+      cropImage.removeAttribute('data-cursor');
+      cropImage.removeAttribute('aria-label');
+      cropImage.setAttribute('role', 'img');
+      return;
+    }
+    if (demo) {
+      cropImage.dataset.cursor = 'Демо';
+      cropImage.setAttribute('role', 'link');
+      cropImage.setAttribute('aria-label', card.sec === 'webapp' ? 'Открыть живой WebApp' : 'Открыть демо сайта');
+    } else {
+      cropImage.dataset.cursor = 'Увеличить';
+      cropImage.setAttribute('role', 'button');
+      cropImage.setAttribute('aria-label', 'Увеличить изображение');
+    }
+  }
+
+  function activatePreview(event = null) {
+    if (!dialog.open || !cropLayer.hidden) return;
+    const demo = activeDemoUrl();
+    if (demo) {
+      if (event && (event.metaKey || event.ctrlKey || event.shiftKey)) {
+        window.open(demo, '_blank', 'noopener,noreferrer');
+      } else {
+        location.href = demo;
+      }
+      return;
+    }
+    openLightbox();
+  }
+
   function setCropMode(enabled) {
     drag = null;
     setSelection(null);
@@ -1387,8 +1426,7 @@
     $('crop-presets').hidden = cropLayer.hidden = $('crop-panel').hidden = !enabled;
     active($('modal-crop-btn'), enabled);
     $('modal-crop-btn').querySelector('span').textContent = enabled ? 'Выйти из выделения' : (deckCard || shotCard) ? 'Выделить область' : 'Выделить компонент';
-    if (enabled) cropImage.removeAttribute('data-cursor');
-    else cropImage.dataset.cursor = 'Увеличить';
+    syncPreviewAction();
     if (enabled) dialog.scrollTop = 0;
     refreshPointer();
   }
@@ -1471,11 +1509,11 @@
     };
     $('modal-view-block').onclick = () => renderPreview(state.cardsById.get(state.activeCardId), state.previewRole);
     $('modal-view-hero').onclick = () => renderPreview(state.cardsById.get(state.activeCardId), '');
-    cropImage.onclick = () => openLightbox();
+    cropImage.onclick = (event) => activatePreview(event);
     cropImage.onkeydown = (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        openLightbox();
+        activatePreview(event);
       }
     };
     $('lightbox-close').onclick = () => closeLightbox();
